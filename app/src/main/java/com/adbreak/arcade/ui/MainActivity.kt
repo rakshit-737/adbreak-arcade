@@ -1,20 +1,32 @@
 package com.adbreak.arcade.ui
 
 import android.Manifest
+import android.animation.ValueAnimator
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
 import android.view.View
+import android.view.animation.AnimationUtils
+import android.view.animation.DecelerateInterpolator
 import android.widget.ArrayAdapter
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -34,10 +46,11 @@ import com.adbreak.arcade.trigger.SmartAppTriggerServiceFactory
 import com.adbreak.arcade.trigger.SmartTriggerConfig
 import com.adbreak.arcade.trigger.SmartTriggerPollResult
 import com.adbreak.arcade.trigger.SmartTriggerSettings
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.switchmaterial.SwitchMaterial
-import com.adbreak.arcade.ui.game.GamePresentationCatalog
 import com.adbreak.arcade.ui.game.GameFamily
+import com.adbreak.arcade.ui.game.GamePresentationCatalog
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.card.MaterialCardView
+import com.google.android.material.switchmaterial.SwitchMaterial
 import kotlin.math.roundToInt
 
 class MainActivity : AppCompatActivity() {
@@ -45,10 +58,12 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var store: ArcadeStore
     private lateinit var content: LinearLayout
+    private lateinit var scrollView: ScrollView
     private lateinit var notification: NotificationController
     private var screen = Screen.HOME
     private var pendingStartGameId: String? = null
     private val requestCode = 7302
+    private val motionInterpolator = DecelerateInterpolator(1.7f)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val savedTheme = getSharedPreferences("arcade_state", MODE_PRIVATE).getString("theme_mode", "system")
@@ -63,6 +78,7 @@ class MainActivity : AppCompatActivity() {
         store = ArcadeStore(this)
         notification = NotificationController(this)
         content = findViewById(R.id.screenContainer)
+        scrollView = findViewById(R.id.mainScroll)
         screen = savedInstanceState?.getString(KEY_SCREEN)?.let { runCatching { Screen.valueOf(it) }.getOrNull() } ?: Screen.HOME
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.activityRoot)) { view, insets ->
@@ -70,11 +86,11 @@ class MainActivity : AppCompatActivity() {
             view.setPadding(0, bars.top, 0, bars.bottom)
             insets
         }
-        findViewById<View>(R.id.navHome).setOnClickListener { showHome() }
-        findViewById<View>(R.id.navLibrary).setOnClickListener { showLibrary() }
-        findViewById<View>(R.id.navScores).setOnClickListener { showScores() }
-        findViewById<View>(R.id.navSettings).setOnClickListener { showSettings() }
-        findViewById<View>(R.id.navAbout).setOnClickListener { showAbout() }
+        findViewById<View>(R.id.navHome).setOnClickListener { tapNav(it) { showHome() } }
+        findViewById<View>(R.id.navLibrary).setOnClickListener { tapNav(it) { showLibrary() } }
+        findViewById<View>(R.id.navScores).setOnClickListener { tapNav(it) { showScores() } }
+        findViewById<View>(R.id.navSettings).setOnClickListener { tapNav(it) { showSettings() } }
+        findViewById<View>(R.id.navAbout).setOnClickListener { tapNav(it) { showAbout() } }
         renderCurrentScreen()
     }
 
@@ -87,6 +103,61 @@ class MainActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString(KEY_SCREEN, screen.name)
         super.onSaveInstanceState(outState)
+    }
+
+    private fun tapNav(view: View, navigate: () -> Unit) {
+        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        scrollView.smoothScrollTo(0, 0)
+        navigate()
+    }
+
+    private fun animationsEnabled(): Boolean {
+        val scale = runCatching {
+            Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        }.getOrDefault(1f)
+        return scale > 0f
+    }
+
+    private fun animateScreenEntrance() {
+        if (!animationsEnabled()) return
+        val maxAnimated = minOf(content.childCount, 7)
+        for (i in 0 until maxAnimated) {
+            val child = content.getChildAt(i) ?: continue
+            child.alpha = 0f
+            child.translationY = dp(14).toFloat()
+            child.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setStartDelay((i * 36L).coerceAtMost(210L))
+                .setDuration(260L)
+                .setInterpolator(motionInterpolator)
+                .start()
+        }
+    }
+
+    private fun animateProgress(bar: ProgressBar, target: Int) {
+        val clamped = target.coerceIn(0, bar.max)
+        if (!animationsEnabled() || clamped == 0) {
+            bar.progress = clamped
+            return
+        }
+        ValueAnimator.ofInt(0, clamped).apply {
+            duration = 460L
+            interpolator = motionInterpolator
+            addUpdateListener { anim -> bar.progress = anim.animatedValue as Int }
+            start()
+        }
+    }
+
+    private fun attachPressMotion(view: View) {
+        if (!animationsEnabled()) return
+        view.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> v.animate().scaleX(0.975f).scaleY(0.975f).setDuration(90L).start()
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> v.animate().scaleX(1f).scaleY(1f).setDuration(140L).start()
+            }
+            false
+        }
     }
 
     private fun renderCurrentScreen() {
@@ -114,108 +185,307 @@ class MainActivity : AppCompatActivity() {
         listOf(R.id.navHome, R.id.navLibrary, R.id.navScores, R.id.navSettings, R.id.navAbout).forEach { id ->
             findViewById<MaterialButton>(id).apply {
                 isSelected = id == selected
+                val colorRes = if (isSelected) R.color.arcade_orange else R.color.arcade_on_surface_variant
                 setTextColor(getColor(if (isSelected) R.color.arcade_on_primary_container else R.color.arcade_on_surface_variant))
-                iconTint = ColorStateList.valueOf(getColor(if (isSelected) R.color.arcade_violet else R.color.arcade_on_surface_variant))
+                iconTint = ColorStateList.valueOf(getColor(colorRes))
+                setTypeface(null, if (isSelected) Typeface.BOLD else Typeface.NORMAL)
             }
         }
+    }
+
+    private fun heroBannerCard(): View {
+        val card = MaterialCardView(this).apply {
+            radius = dp(16).toFloat()
+            cardElevation = dp(2).toFloat()
+            strokeWidth = dp(1)
+            strokeColor = getColor(R.color.arcade_banner_line)
+            setCardBackgroundColor(getColor(R.color.arcade_banner_bg))
+            layoutParams = LinearLayout.LayoutParams(-1, dp(196)).apply { setMargins(0, 0, 0, dp(16)) }
+        }
+        val frame = FrameLayout(this).apply {
+            layoutParams = FrameLayout.LayoutParams(-1, -1)
+        }
+        frame.addView(ImageView(this).apply {
+            setImageResource(R.drawable.banner_home)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            contentDescription = "AdBreak Arcade handheld notification banner artwork"
+            layoutParams = FrameLayout.LayoutParams(-1, -1)
+        })
+        frame.addView(View(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.parseColor("#E8151515"), Color.parseColor("#A8151515"), Color.parseColor("#18151515")),
+            )
+            layoutParams = FrameLayout.LayoutParams(-1, -1)
+        })
+        val overlay = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(20), dp(16), dp(20), dp(16))
+            layoutParams = FrameLayout.LayoutParams(-1, -1)
+        }
+        val statusRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(9), dp(4), dp(10), dp(4))
+            setBackgroundResource(R.drawable.bg_banner_badge)
+            layoutParams = LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(12) }
+        }
+        val isLive = store.active && notification.canPost()
+        val dot = View(this).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(getColor(if (isLive) R.color.arcade_orange else R.color.arcade_olive))
+            }
+            layoutParams = LinearLayout.LayoutParams(dp(7), dp(7)).apply { marginEnd = dp(6) }
+        }
+        if (isLive && animationsEnabled()) {
+            dot.startAnimation(AnimationUtils.loadAnimation(this, R.anim.pulse_dot))
+        }
+        statusRow.addView(dot)
+        statusRow.addView(TextView(this).apply {
+            text = if (isLive) "LIVE IN SHADE" else "ADBREAK · V${BuildConfig.VERSION_NAME}"
+            textSize = 10f
+            letterSpacing = 0.08f
+            setTextColor(getColor(R.color.arcade_banner_ink))
+            setTypeface(typeface, Typeface.BOLD)
+        })
+        overlay.addView(statusRow)
+        overlay.addView(TextView(this).apply {
+            text = "Small games.\nInside the shade."
+            textSize = 23f
+            setLineSpacing(0f, 1.06f)
+            setTextColor(getColor(R.color.arcade_banner_ink))
+            setTypeface(typeface, Typeface.BOLD)
+        })
+        overlay.addView(TextView(this).apply {
+            text = "${GameRegistry.definitions.size} offline games · zero network"
+            textSize = 12f
+            setTextColor(getColor(R.color.arcade_banner_muted))
+            setPadding(0, dp(8), 0, 0)
+        })
+        frame.addView(overlay)
+        card.addView(frame)
+        return card
+    }
+
+    private fun imageBanner(drawableRes: Int, description: String, heightDp: Int, topTag: String, headline: String): View {
+        val card = MaterialCardView(this).apply {
+            radius = dp(16).toFloat()
+            cardElevation = dp(2).toFloat()
+            strokeWidth = dp(1)
+            strokeColor = getColor(R.color.arcade_banner_line)
+            setCardBackgroundColor(getColor(R.color.arcade_banner_bg))
+            layoutParams = LinearLayout.LayoutParams(-1, dp(heightDp)).apply { setMargins(0, 0, 0, dp(14)) }
+        }
+        val frame = FrameLayout(this).apply { layoutParams = FrameLayout.LayoutParams(-1, -1) }
+        frame.addView(ImageView(this).apply {
+            setImageResource(drawableRes)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            contentDescription = description
+            layoutParams = FrameLayout.LayoutParams(-1, -1)
+        })
+        if (topTag.isNotEmpty() || headline.isNotEmpty()) {
+            frame.addView(View(this).apply {
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.LEFT_RIGHT,
+                    intArrayOf(Color.parseColor("#E6151515"), Color.parseColor("#99151515"), Color.parseColor("#22151515")),
+                )
+                layoutParams = FrameLayout.LayoutParams(-1, -1)
+            })
+            val overlay = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.BOTTOM
+                setPadding(dp(18), dp(14), dp(18), dp(14))
+                layoutParams = FrameLayout.LayoutParams(-1, -1)
+            }
+            if (topTag.isNotEmpty()) {
+                overlay.addView(TextView(this).apply {
+                    text = topTag
+                    textSize = 10f
+                    letterSpacing = 0.1f
+                    setTextColor(getColor(R.color.arcade_violet_dark))
+                    setTypeface(typeface, Typeface.BOLD)
+                })
+            }
+            if (headline.isNotEmpty()) {
+                overlay.addView(TextView(this).apply {
+                    text = headline
+                    textSize = 19f
+                    setTextColor(getColor(R.color.arcade_banner_ink))
+                    setTypeface(typeface, Typeface.BOLD)
+                    setPadding(0, dp(2), 0, 0)
+                })
+            }
+            frame.addView(overlay)
+        }
+        card.addView(frame)
+        return card
     }
 
     private fun progressCard(): View {
         val level = store.arcadeLevel()
         val xp = store.arcadeXpIntoLevel()
+        val total = store.totalXp()
+        val totalPlays = GameRegistry.definitions.sumOf { store.statsFor(it.id).plays }
+        val totalCompleted = GameRegistry.definitions.sumOf { store.statsFor(it.id).roundsCompleted }
+        val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progressDrawable = getDrawable(R.drawable.bg_progress_track)
+            layoutParams = LinearLayout.LayoutParams(-1, dp(8)).apply { setMargins(0, dp(8), 0, dp(6)) }
+            contentDescription = "$xp percent toward arcade level ${level + 1}"
+        }
+        animateProgress(bar, xp)
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(16), dp(18), dp(16))
             setBackgroundResource(R.drawable.bg_card)
-            addView(TextView(context).apply {
-                text = "ARCADE LEVEL $level  ·  ${store.totalXp()} XP"
+            val topRow = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            topRow.addView(TextView(context).apply {
+                text = "ARCADE LEVEL $level"
                 textSize = 11f
-                setTextColor(getColor(R.color.arcade_violet))
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                letterSpacing = 0.08f
+                setTextColor(getColor(R.color.arcade_orange))
+                setTypeface(typeface, Typeface.BOLD)
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             })
+            topRow.addView(TextView(context).apply {
+                text = "$total XP"
+                textSize = 12f
+                setTextColor(getColor(R.color.arcade_ink))
+                setTypeface(typeface, Typeface.BOLD)
+                setPadding(dp(8), dp(3), dp(8), dp(3))
+                setBackgroundResource(R.drawable.bg_badge_subtle)
+            })
+            addView(topRow)
+            addView(bar)
             addView(TextView(context).apply {
-                text = "Every meaningful move builds a local run. Nothing is locked behind progression."
-                textSize = 14f
+                text = "${100 - xp} XP to Level ${level + 1}  ·  $totalPlays plays  ·  $totalCompleted cleared"
+                textSize = 12f
                 setTextColor(getColor(R.color.arcade_on_surface_variant))
-                setPadding(0, dp(6), 0, dp(8))
-            })
-            addView(android.widget.ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
-                max = 100
-                progress = xp
-                layoutParams = LinearLayout.LayoutParams(-1, dp(8))
-                contentDescription = "$xp percent toward arcade level ${level + 1}"
             })
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, dp(16)) }
         }
     }
 
-    private fun onboardingCard(): View {
-        return LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(20), dp(20), dp(20))
-            setBackgroundResource(R.drawable.bg_lilac_pill)
-            addView(TextView(context).apply {
-                text = "Start small. Play from the shade."
-                textSize = 21f
-                setTextColor(getColor(R.color.arcade_on_primary_container))
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-            })
-            addView(TextView(context).apply {
-                text = "1  Choose a game\n2  Tap Start notification\n3  Pull down and expand AdBreak Arcade\n4  Use the visible controls"
-                textSize = 15f
-                setTextColor(getColor(R.color.arcade_on_primary_container))
-                setPadding(0, dp(9), 0, dp(12))
-            })
-            addView(button("Got it — show me the arcade") {
-                store.onboardingCompleted = true
-                showHome()
-            })
-            addView(button("Skip for now") {
-                store.onboardingCompleted = true
-                showHome()
-            })
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, dp(16)) }
+    private fun onboardingCard(): View = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(20), dp(18), dp(20), dp(18))
+        setBackgroundResource(R.drawable.bg_card_selected)
+        addView(TextView(context).apply {
+            text = "QUICK START"
+            textSize = 10f
+            letterSpacing = 0.1f
+            setTextColor(getColor(R.color.arcade_orange))
+            setTypeface(typeface, Typeface.BOLD)
+        })
+        addView(TextView(context).apply {
+            text = "Start small. Play from the shade."
+            textSize = 20f
+            setTextColor(getColor(R.color.arcade_ink))
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(0, dp(4), 0, 0)
+        })
+        addView(TextView(context).apply {
+            text = "1  Choose any of the ${GameRegistry.definitions.size} offline games\n2  Tap Start notification\n3  Pull down and expand AdBreak Arcade\n4  Play with native notification buttons"
+            textSize = 14f
+            setLineSpacing(dp(3).toFloat(), 1f)
+            setTextColor(getColor(R.color.arcade_on_surface_variant))
+            setPadding(0, dp(8), 0, dp(12))
+        })
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
+        row.addView(primaryButton("Got it") {
+            store.onboardingCompleted = true
+            showHome()
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(8) }
+        })
+        row.addView(secondaryButton("Skip") {
+            store.onboardingCompleted = true
+            showHome()
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(-2, dp(48))
+        })
+        addView(row)
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, dp(16)) }
     }
 
-    private fun statusBanner(message: String): View = TextView(this).apply {
-        text = message
-        textSize = 14f
-        setTextColor(getColor(R.color.arcade_on_surface_variant))
+    private fun statusBanner(message: String, isLive: Boolean = false): View = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(16), dp(14), dp(16), dp(14))
-        setBackgroundResource(R.drawable.bg_card)
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, dp(18)) }
+        setBackgroundResource(if (isLive) R.drawable.bg_card_selected else R.drawable.bg_card)
+        addView(View(context).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(getColor(if (isLive) R.color.arcade_orange else R.color.arcade_olive))
+            }
+            layoutParams = LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(12) }
+        })
+        addView(TextView(context).apply {
+            text = message
+            textSize = 13f
+            setTextColor(getColor(R.color.arcade_on_surface_variant))
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        })
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, dp(16)) }
     }
 
     private fun showHome() {
         screen = Screen.HOME
         updateNavigation()
         content.removeAllViews()
-        heading("Make the waiting part yours", "A small arcade for the spaces between things. Play from the notification shade while another app stays in front.")
-        content.addView(homeMasthead())
+        content.addView(heroBannerCard())
         content.addView(progressCard())
         if (!store.onboardingCompleted) content.addView(onboardingCard())
+
         val game = store.loadGame()
+        text("Continue playing", 18, true)
         card(game, true)
+
+        val isLive = store.active && notification.canPost()
         val status = when {
-            store.active && notification.canPost() -> "Notification active — expand AdBreak Arcade from the shade when you are ready."
+            isLive -> "Notification active — expand AdBreak Arcade from the shade when you are ready."
             !notification.canPost() -> "Notifications are unavailable — allow them in Android settings to play from the shade."
-            else -> "Notification inactive — start a game below when you want a quiet break companion."
+            else -> "Notification inactive — tap Start notification when you want a quiet break companion."
         }
-        content.addView(statusBanner(status))
-        text("How it works", 19, true)
-        text("Choose a game, tap Start notification, then pull down and expand AdBreak Arcade. Every move is a normal notification button. The app never detects, skips, blocks, or manipulates ads.", 15, false)
-        val recent = store.recentGameIds().filterNot { it == store.selectedGameId }.mapNotNull { id -> GameRegistry.definitions.firstOrNull { it.id == id } }
-        if (recent.isNotEmpty()) {
-            text("Recently played", 19, true)
-            recent.take(3).forEach { recentGame -> card(recentGame, recentGame.id == store.selectedGameId) }
-        }
+        content.addView(statusBanner(status, isLive))
+
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            content.addView(button("Allow notifications") {
+            content.addView(primaryButton("Allow notifications") {
                 pendingStartGameId = store.selectedGameId
                 requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), requestCode)
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(-1, dp(52)).apply { bottomMargin = dp(16) }
             })
         }
+
+        val recent = store.recentGameIds().filterNot { it == store.selectedGameId }.mapNotNull { id -> GameRegistry.definitions.firstOrNull { it.id == id } }
+        if (recent.isNotEmpty()) {
+            text("Recently played", 18, true)
+            recent.take(3).forEach { recentGame -> card(recentGame, recentGame.id == store.selectedGameId) }
+        }
+
+        text("How it works", 18, true)
+        content.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            setBackgroundResource(R.drawable.bg_card)
+            addView(TextView(context).apply {
+                text = "Pick a game, tap Start notification, then pull down and expand AdBreak Arcade while your other app stays open. Every move is an ordinary notification button. The app never detects, skips, blocks, or manipulates ads."
+                textSize = 14f
+                setLineSpacing(dp(2).toFloat(), 1f)
+                setTextColor(getColor(R.color.arcade_on_surface_variant))
+            })
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) }
+        })
+        animateScreenEntrance()
     }
 
     private fun showLibrary() {
@@ -223,14 +493,24 @@ class MainActivity : AppCompatActivity() {
         updateNavigation()
         content.removeAllViews()
         val count = GameRegistry.definitions.size
-        heading("The arcade shelf", "$count offline games designed around real notification controls.")
+        content.addView(
+            imageBanner(
+                R.drawable.banner_shelf,
+                "Minimalist hardware cartridges representing the six game families",
+                148,
+                "THE SHELF · $count GAMES",
+                "Six families. Zero bloat.",
+            )
+        )
         val definitions = GameRegistry.definitions
         var selectedFamily: GameFamily? = null
         val search = EditText(this).apply {
             hint = "Search games by name or mechanic"
             contentDescription = "Search the arcade shelf"
-            minHeight = dp(56)
+            minHeight = dp(52)
             setSingleLine(true)
+            setTextColor(getColor(R.color.arcade_ink))
+            setHintTextColor(getColor(R.color.arcade_on_surface_variant))
             setPadding(dp(16), 0, dp(16), 0)
             setBackgroundResource(R.drawable.bg_card)
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, dp(10)) }
@@ -241,14 +521,14 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val filterScroller = android.widget.HorizontalScrollView(this).apply {
+        val filterScroller = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
-            addView(filterRow, android.widget.FrameLayout.LayoutParams(-2, dp(56)))
-            layoutParams = LinearLayout.LayoutParams(-1, dp(56)).apply { setMargins(0, 0, 0, dp(8)) }
+            addView(filterRow, FrameLayout.LayoutParams(-2, dp(52)))
+            layoutParams = LinearLayout.LayoutParams(-1, dp(52)).apply { setMargins(0, 0, 0, dp(8)) }
         }
         content.addView(filterScroller)
 
-        val resultSummary = textView("", 13, false).apply {
+        val resultSummary = textView("", 12, false).apply {
             setTextColor(getColor(R.color.arcade_on_surface_variant))
             setPadding(0, 0, 0, dp(8))
         }
@@ -262,16 +542,22 @@ class MainActivity : AppCompatActivity() {
             filterRow.removeAllViews()
             families.forEach { family ->
                 val label = family?.label ?: "All"
+                val isSelected = selectedFamily == family
                 filterRow.addView(MaterialButton(this).apply {
                     text = label
                     isAllCaps = false
-                    minHeight = dp(44)
+                    minHeight = dp(40)
                     minWidth = dp(0)
+                    insetTop = 0
+                    insetBottom = 0
+                    setPadding(dp(14), 0, dp(14), 0)
+                    backgroundTintList = null
                     contentDescription = "Filter by ${if (family == null) "all families" else "${family.label} games"}"
-                    setTextColor(getColor(if (selectedFamily == family) R.color.arcade_on_primary_container else R.color.arcade_on_surface_variant))
-                    setBackgroundResource(if (selectedFamily == family) R.drawable.bg_lilac_pill else R.drawable.bg_card)
-                    layoutParams = LinearLayout.LayoutParams(-2, dp(44)).apply { marginEnd = dp(8) }
+                    setTextColor(getColor(if (isSelected) R.color.notification_on_accent else R.color.arcade_on_surface_variant))
+                    setBackgroundResource(if (isSelected) R.drawable.bg_chip_selected else R.drawable.bg_chip_default)
+                    layoutParams = LinearLayout.LayoutParams(-2, dp(40)).apply { marginEnd = dp(8) }
                     setOnClickListener {
+                        it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                         selectedFamily = family
                         renderFilters()
                         renderLibrary()
@@ -286,7 +572,7 @@ class MainActivity : AppCompatActivity() {
                 (selectedFamily == null || GamePresentationCatalog.forGame(game.id).family == selectedFamily)
         }
         fun addSectionTitle(title: String) {
-            results.addView(textView(title, 19, true).apply { setPadding(0, dp(8), 0, dp(8)) })
+            results.addView(textView(title, 18, true).apply { setPadding(0, dp(8), 0, dp(8)) })
         }
         fun addGames(games: List<ArcadeGame>) {
             games.forEach { game -> card(game, game.id == store.selectedGameId, results) }
@@ -295,7 +581,7 @@ class MainActivity : AppCompatActivity() {
             results.removeAllViews()
             val visible = definitions.filter(::matches)
             val queryActive = search.text?.toString()?.trim().orEmpty().isNotBlank() || selectedFamily != null
-            resultSummary.text = if (queryActive) "Showing ${visible.size} of ${definitions.size} games" else "${definitions.size} games · choose a family or search by mechanic"
+            resultSummary.text = if (queryActive) "Showing ${visible.size} of ${definitions.size} games" else "${definitions.size} games · search by mechanic or choose a family"
             if (visible.isEmpty()) {
                 results.addView(statusBanner("No game matches that search. Try a different mechanic or choose All."))
                 return@render
@@ -328,6 +614,7 @@ class MainActivity : AppCompatActivity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = renderLibrary()
             override fun afterTextChanged(s: Editable?) = Unit
         })
+        animateScreenEntrance()
     }
 
     private fun showScores() {
@@ -336,37 +623,95 @@ class MainActivity : AppCompatActivity() {
         content.removeAllViews()
         heading("Your run, kept local", "Best runs stay on this device. Nothing is uploaded.")
         content.addView(progressCard())
+
+        val totalRecords = GameRegistry.definitions.count { store.recordFor(it.id) != null }
+        val totalFavs = store.favoriteGameIds().size
+        val totalActions = GameRegistry.definitions.sumOf { store.statsFor(it.id).actions }
+        val kpiRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, dp(16)) }
+        }
+        listOf(
+            "RECORDS" to "$totalRecords/${GameRegistry.definitions.size}",
+            "ACTIONS" to "$totalActions",
+            "FAVORITES" to "$totalFavs",
+        ).forEachIndexed { idx, (label, value) ->
+            kpiRow.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(dp(10), dp(14), dp(10), dp(14))
+                setBackgroundResource(R.drawable.bg_stat_tile)
+                addView(TextView(context).apply {
+                    text = value
+                    textSize = 20f
+                    setTextColor(getColor(R.color.arcade_orange))
+                    setTypeface(typeface, Typeface.BOLD)
+                })
+                addView(TextView(context).apply {
+                    text = label
+                    textSize = 10f
+                    letterSpacing = 0.08f
+                    setTextColor(getColor(R.color.arcade_on_surface_variant))
+                    setTypeface(typeface, Typeface.BOLD)
+                    setPadding(0, dp(2), 0, 0)
+                })
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply {
+                    if (idx < 2) marginEnd = dp(8)
+                }
+            })
+        }
+        content.addView(kpiRow)
+
         GameRegistry.definitions.forEach { definition ->
             val game = store.loadGame(definition.id)
             val stats = store.statsFor(definition.id)
             val presentation = GamePresentationCatalog.forGame(definition.id)
             val block = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(dp(18), dp(16), dp(18), dp(16))
+                setPadding(dp(16), dp(14), dp(16), dp(14))
                 setBackgroundResource(R.drawable.bg_card)
             }
-            block.addView(TextView(this).apply {
-                text = "${presentation.motif}  ${definition.title}"
-                textSize = 17f
+            val headRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            headRow.addView(motifBadge(presentation.motif, presentation.family))
+            headRow.addView(TextView(this).apply {
+                text = definition.title
+                textSize = 16f
                 setTextColor(getColor(R.color.arcade_ink))
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTypeface(typeface, Typeface.BOLD)
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             })
+            store.recordFor(definition.id)?.let { best ->
+                headRow.addView(TextView(this).apply {
+                    text = "BEST ${best.value}"
+                    textSize = 10f
+                    letterSpacing = 0.06f
+                    setTextColor(getColor(R.color.arcade_orange))
+                    setTypeface(typeface, Typeface.BOLD)
+                    setPadding(dp(8), dp(3), dp(8), dp(3))
+                    setBackgroundResource(R.drawable.bg_badge_subtle)
+                })
+            }
+            block.addView(headRow)
             block.addView(TextView(this).apply {
                 val state = game.render()
                 text = if (stats.actions == 0) "No run yet — play from the notification to set a record." else "${state.feedback}\n${state.scoreLine}"
-                textSize = 14f
-                setTextColor(getColor(R.color.arcade_on_surface_variant))
-                setPadding(0, dp(6), 0, 0)
-            })
-            block.addView(TextView(this).apply {
-                val best = store.recordFor(definition.id)
-                text = listOfNotNull(best?.let { "Personal best · ${it.label} ${it.value}" }, "${stats.plays} plays · ${stats.roundsCompleted} completed").joinToString("\n")
                 textSize = 13f
                 setTextColor(getColor(R.color.arcade_on_surface_variant))
                 setPadding(0, dp(8), 0, 0)
             })
+            block.addView(TextView(this).apply {
+                val best = store.recordFor(definition.id)
+                text = listOfNotNull(best?.let { "${it.label}: ${it.value}" }, "${stats.plays} plays · ${stats.roundsCompleted} completed").joinToString("  ·  ")
+                textSize = 12f
+                setTextColor(getColor(R.color.arcade_on_surface_variant))
+                setPadding(0, dp(6), 0, 0)
+            })
             content.addView(block, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, dp(10)) })
         }
+        animateScreenEntrance()
     }
 
     private fun showSettings() {
@@ -374,42 +719,66 @@ class MainActivity : AppCompatActivity() {
         updateNavigation()
         content.removeAllViews()
         heading("Settings", "Keep the arcade quiet, clear, and under your control.")
+
         text("Notifications", 18, true)
-        text(notificationStatus(), 15, false)
-        content.addView(button("Open notification settings") { openNotificationSettings() })
-        content.addView(button("Stop active notification") { notification.stop(); showSettings() })
+        content.addView(statusBanner(notificationStatus(), store.active && notification.canPost()))
+        content.addView(primaryButton("Open notification settings") { openNotificationSettings() }.apply {
+            layoutParams = LinearLayout.LayoutParams(-1, dp(50)).apply { bottomMargin = dp(8) }
+        })
+        content.addView(secondaryButton("Stop active notification") { notification.stop(); showSettings() }.apply {
+            layoutParams = LinearLayout.LayoutParams(-1, dp(50)).apply { bottomMargin = dp(18) }
+        })
 
         text("Appearance", 18, true)
-        text("Use the system theme or choose a fixed light/dark presentation.", 15, false)
+        text("Follow the system theme or pin a fixed light/dark surface.", 14, false)
         val themeRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18) }
         }
-        listOf("system" to "System", "light" to "Light", "dark" to "Dark").forEach { (mode, label) ->
-            themeRow.addView(button(label) { setThemeMode(mode) }.apply {
-                isSelected = store.themeMode == mode
-                setTextColor(getColor(if (isSelected) R.color.arcade_violet else R.color.arcade_on_surface_variant))
-                layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginEnd = dp(6) }
+        listOf("system" to "System", "light" to "Light", "dark" to "Dark").forEachIndexed { idx, (mode, label) ->
+            val active = store.themeMode == mode
+            themeRow.addView(MaterialButton(this).apply {
+                text = label
+                isAllCaps = false
+                isSelected = active
+                backgroundTintList = null
+                setTextColor(getColor(if (active) R.color.notification_on_accent else R.color.arcade_on_surface_variant))
+                setBackgroundResource(if (active) R.drawable.bg_chip_selected else R.drawable.bg_chip_default)
+                setOnClickListener {
+                    it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    setThemeMode(mode)
+                }
+                layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+                    if (idx < 2) marginEnd = dp(8)
+                }
             })
         }
         content.addView(themeRow)
 
         text("Smart App Triggers", 18, true)
-        text(if (store.smartTriggersEnabled) "Enabled — selected app launches are checked on the next available lifecycle poll." else "Disabled — no app-usage polling is active.", 15, false)
-        content.addView(button("Configure Smart App Triggers") { showSmartTriggers() })
+        text(if (store.smartTriggersEnabled) "Enabled — selected app launches are checked on the next available lifecycle poll." else "Disabled — no app-usage polling is active.", 14, false)
+        content.addView(secondaryButton("Configure Smart App Triggers") { showSmartTriggers() }.apply {
+            layoutParams = LinearLayout.LayoutParams(-1, dp(50)).apply { bottomMargin = dp(18) }
+        })
 
         text("Local game data", 18, true)
-        text("Reset starts a fresh round. Local arcade stats and progression remain available here.", 15, false)
-        content.addView(button("Reset selected game") {
+        text("Reset starts a fresh round. Local arcade stats and progression stay on device.", 14, false)
+        content.addView(secondaryButton("Reset selected game") {
             if (store.active && store.sessionGameId == store.selectedGameId) notification.stop()
             store.resetGame(store.selectedGameId)
             showSettings()
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(-1, dp(50)).apply { bottomMargin = dp(8) }
         })
-        content.addView(button("Clear selected game history") {
+        content.addView(secondaryButton("Clear selected game history") {
             if (store.active && store.sessionGameId == store.selectedGameId) notification.stop()
             store.clearGameHistory(store.selectedGameId)
             showSettings()
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(-1, dp(50)).apply { bottomMargin = dp(12) }
         })
+        animateScreenEntrance()
     }
 
     private fun showSmartTriggers() {
@@ -418,9 +787,11 @@ class MainActivity : AppCompatActivity() {
         content.removeAllViews()
         val service = triggerService()
         heading("Smart App Triggers", "Prepare the game notification when a selected app becomes foreground-visible, where Android permits a lifecycle poll.")
-        text("This is opt-in and best effort. Usage access reveals only selected package foreground transitions to this feature; it does not inspect app content or detect advertisements.", 15, false)
-        text("Usage access: ${if (service.hasUsageAccess()) "Granted" else "Needed"}", 17, true)
-        content.addView(button("Open Usage Access settings") { startActivity(SmartTriggerSettings.usageAccessIntent()) })
+        text("Opt-in and best effort. Usage access reveals only selected package foreground transitions to this feature; it does not inspect app content or detect advertisements.", 14, false)
+        content.addView(statusBanner("Usage access: ${if (service.hasUsageAccess()) "Granted" else "Needed"}", service.hasUsageAccess()))
+        content.addView(primaryButton("Open Usage Access settings") { startActivity(SmartTriggerSettings.usageAccessIntent()) }.apply {
+            layoutParams = LinearLayout.LayoutParams(-1, dp(50)).apply { bottomMargin = dp(12) }
+        })
 
         val enabled = SwitchMaterial(this).apply {
             text = "Enable Smart App Triggers"
@@ -429,7 +800,7 @@ class MainActivity : AppCompatActivity() {
         }
         content.addView(enabled)
 
-        text("Game to prepare", 17, true)
+        text("Game to prepare", 16, true)
         val gameDefinitions = GameRegistry.definitions
         val gameSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_item, gameDefinitions.map { it.title }).also {
@@ -440,7 +811,7 @@ class MainActivity : AppCompatActivity() {
         }
         content.addView(gameSpinner)
 
-        text("Cooldown", 17, true)
+        text("Cooldown", 16, true)
         val cooldownOptions = listOf(30_000L to "30 seconds", 60_000L to "1 minute", 120_000L to "2 minutes", 300_000L to "5 minutes")
         val cooldownSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_item, cooldownOptions.map { it.second }).also {
@@ -451,11 +822,14 @@ class MainActivity : AppCompatActivity() {
         }
         content.addView(cooldownSpinner)
 
-        text("Choose apps", 17, true)
+        text("Choose apps", 16, true)
         val search = EditText(this).apply {
             hint = "Search installed apps"
             minHeight = dp(52)
+            setPadding(dp(14), 0, dp(14), 0)
+            setBackgroundResource(R.drawable.bg_card)
             contentDescription = "Search installed apps"
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) }
         }
         content.addView(search)
         val appList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -476,29 +850,34 @@ class MainActivity : AppCompatActivity() {
             override fun afterTextChanged(s: Editable?) = Unit
         })
 
-        content.addView(button("Save selection") {
+        content.addView(primaryButton("Save selection") {
             store.smartTriggersEnabled = enabled.isChecked
             store.smartTriggerGameId = gameDefinitions[gameSpinner.selectedItemPosition].id
             store.smartTriggerCooldownMillis = cooldownOptions[cooldownSpinner.selectedItemPosition].first
             service.setSelectedPackageNames(selectedPackages.intersect(apps.map { it.packageName }.toSet()))
             service.clearRuntimeHistory()
             showSettings()
-        })
-        content.addView(button("Disable auto-trigger") {
+        }.apply { layoutParams = LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(10); bottomMargin = dp(8) } })
+        content.addView(secondaryButton("Disable auto-trigger") {
             store.smartTriggersEnabled = false
             enabled.isChecked = false
             showSettings()
-        })
-        content.addView(button("Test notification now") {
+        }.apply { layoutParams = LinearLayout.LayoutParams(-1, dp(50)).apply { bottomMargin = dp(8) } })
+        content.addView(secondaryButton("Test notification now") {
             startGame(gameDefinitions[gameSpinner.selectedItemPosition].id)
-        })
-        content.addView(button("Clear selected apps") {
+        }.apply { layoutParams = LinearLayout.LayoutParams(-1, dp(50)).apply { bottomMargin = dp(8) } })
+        content.addView(secondaryButton("Clear selected apps") {
             selectedPackages.clear()
             service.clearSelectedPackageNames()
             renderApps(search.text?.toString().orEmpty())
+        }.apply { layoutParams = LinearLayout.LayoutParams(-1, dp(50)).apply { bottomMargin = dp(8) } })
+        content.addView(secondaryButton("Clear trigger history") { service.clearRuntimeHistory() }.apply {
+            layoutParams = LinearLayout.LayoutParams(-1, dp(50)).apply { bottomMargin = dp(8) }
         })
-        content.addView(button("Clear trigger history") { service.clearRuntimeHistory() })
-        content.addView(button("Back to Settings") { showSettings() })
+        content.addView(secondaryButton("Back to Settings") { showSettings() }.apply {
+            layoutParams = LinearLayout.LayoutParams(-1, dp(50))
+        })
+        animateScreenEntrance()
     }
 
     private fun appRow(app: SelectableLaunchableApp, selectedPackages: MutableSet<String>): View {
@@ -529,7 +908,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun pollSmartTrigger() {
         if (!::store.isInitialized || !store.smartTriggersEnabled) return
-        when (val result = triggerService().poll()) {
+        when (triggerService().poll()) {
             is SmartTriggerPollResult.Triggered -> {
                 store.select(store.smartTriggerGameId)
                 notification.show()
@@ -579,53 +958,22 @@ class MainActivity : AppCompatActivity() {
         screen = Screen.ABOUT
         updateNavigation()
         content.removeAllViews()
+        content.addView(
+            imageBanner(
+                R.drawable.banner_about,
+                "AdBreak Arcade — Offline by design, 25 notification-first games",
+                138,
+                "",
+                "",
+            )
+        )
         heading("About AdBreak Arcade", "A small, offline arcade for the moments between everything else.")
-        val intro = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(20), dp(20), dp(20))
-            setBackgroundResource(R.drawable.bg_lilac_pill)
-        }
-        intro.addView(TextView(this).apply {
-            text = "Play without leaving your flow"
-            textSize = 21f
-            setTextColor(getColor(R.color.arcade_ink))
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-        })
-        intro.addView(TextView(this).apply {
-            text = "AdBreak Arcade keeps ${GameRegistry.definitions.size} quick games close at hand through a quiet Android notification. It is designed for short, intentional play while another app stays in front."
-            textSize = 15f
-            setTextColor(getColor(R.color.arcade_ink))
-            setPadding(0, dp(8), 0, 0)
-        })
-        content.addView(intro, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, dp(20)) })
-        text("Related topics", 20, true)
         topic("Notification-first play", "Every move is a normal notification control. Expand the notification when you want to play, then return to the app you were already using.")
-        topic("Offline by default", "The games, scores, and saved state stay on this device. There is no account, analytics, or network access required.")
+        topic("Offline by default", "The games, scores, and saved state stay on this device. There is no account, analytics, or declared network permission.")
         topic("Respectful boundaries", "AdBreak Arcade does not detect, block, skip, overlay, or manipulate advertisements or other apps.")
-        topic("Smart App Triggers", "Optional Usage access lets you select apps whose foreground transitions can prepare the notification on a best-effort basis. The feature is off until you enable it.")
-        text("Version ${BuildConfig.VERSION_NAME}", 14, false)
-    }
-
-    private fun homeMasthead(): View = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(18), dp(14), dp(18), dp(14))
-        setBackgroundResource(R.drawable.bg_card)
-        addView(TextView(context).apply {
-            text = "ADBREAK\nARCADE"
-            textSize = 13f
-            setTextColor(getColor(R.color.arcade_ink))
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            letterSpacing = .08f
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-        })
-        addView(TextView(context).apply {
-            text = if (store.active) "● LIVE IN SHADE" else "○ READY WHEN YOU ARE"
-            textSize = 10f
-            setTextColor(getColor(if (store.active) R.color.arcade_family_board else R.color.arcade_on_surface_variant))
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-        })
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, dp(16)) }
+        topic("Smart App Triggers", "Optional Usage access lets you select apps whose foreground transitions can prepare the notification on a best-effort basis. Off until you enable it.")
+        topic("Version ${BuildConfig.VERSION_NAME}", "Build code ${BuildConfig.VERSION_CODE} · Native Kotlin & RemoteViews · Apache License 2.0.")
+        animateScreenEntrance()
     }
 
     private fun setThemeMode(mode: String) {
@@ -641,121 +989,158 @@ class MainActivity : AppCompatActivity() {
     private fun topic(title: String, body: String) {
         val block = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(18), dp(18), dp(18))
+            setPadding(dp(18), dp(16), dp(18), dp(16))
             setBackgroundResource(R.drawable.bg_card)
         }
         block.addView(TextView(this).apply {
             text = title
-            textSize = 17f
+            textSize = 16f
             setTextColor(getColor(R.color.arcade_ink))
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTypeface(typeface, Typeface.BOLD)
         })
         block.addView(TextView(this).apply {
             text = body
-            textSize = 15f
-            setTextColor(getColor(R.color.arcade_ink))
+            textSize = 14f
+            setLineSpacing(dp(2).toFloat(), 1f)
+            setTextColor(getColor(R.color.arcade_on_surface_variant))
             setPadding(0, dp(6), 0, 0)
         })
-        content.addView(block, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, dp(12)) })
+        content.addView(block, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, dp(10)) })
     }
 
     private fun heading(title: String, subtitle: String) {
         content.addView(textView("ADBREAK ARCADE  ·  ${screen.name.replace('_', ' ')}", 11, true).apply {
-            setTextColor(getColor(R.color.arcade_violet))
-            setPadding(0, 0, 0, dp(8))
+            setTextColor(getColor(R.color.arcade_orange))
+            letterSpacing = 0.08f
+            setPadding(0, 0, 0, dp(6))
         })
-        val titleView = textView(title, 30, true)
+        val titleView = textView(title, 28, true)
         ViewCompat.setAccessibilityHeading(titleView, true)
         content.addView(titleView)
-        text(subtitle, 16, false)
+        text(subtitle, 15, false)
+    }
+
+    private fun motifBadge(motif: String, family: GameFamily): View = TextView(this).apply {
+        text = motif
+        textSize = 16f
+        gravity = Gravity.CENTER
+        setTextColor(getColor(R.color.arcade_on_violet))
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(10).toFloat()
+            setColor(getColor(family.accent))
+        }
+        layoutParams = LinearLayout.LayoutParams(dp(44), dp(38)).apply { marginEnd = dp(12) }
     }
 
     private fun card(game: ArcadeGame, selected: Boolean, parent: LinearLayout = content) {
         val presentation = GamePresentationCatalog.forGame(game.id)
         val block = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(20), dp(20), dp(20))
-            setBackgroundResource(if (selected) R.drawable.bg_lilac_pill else R.drawable.bg_card)
+            setPadding(dp(18), dp(16), dp(18), dp(16))
+            setBackgroundResource(if (selected) R.drawable.bg_card_selected else R.drawable.bg_card)
         }
         val top = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
+        top.addView(motifBadge(presentation.motif, presentation.family))
         top.addView(TextView(this).apply {
-            text = presentation.motif
-            textSize = 18f
-            gravity = Gravity.CENTER
-            setTextColor(getColor(R.color.arcade_on_violet))
-            setBackgroundResource(R.drawable.bg_violet_pill)
-            layoutParams = LinearLayout.LayoutParams(dp(44), dp(36)).apply { marginEnd = dp(10) }
-        })
-        top.addView(TextView(this).apply {
-            text = "${presentation.family.label.uppercase()}  ·  ${if (selected) "CURRENT" else "READY"}"
+            text = "${presentation.family.label.uppercase()}  ·  ${if (selected) "SELECTED" else "READY"}"
             textSize = 11f
-            setTextColor(getColor(R.color.arcade_on_surface_variant))
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            letterSpacing = 0.06f
+            setTextColor(getColor(if (selected) R.color.arcade_orange else R.color.arcade_on_surface_variant))
+            setTypeface(typeface, Typeface.BOLD)
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         })
-        top.addView(button(if (store.isFavorite(game.id)) "★" else "☆") {
-            store.toggleFavorite(game.id)
-            if (screen == Screen.HOME) showHome() else showLibrary()
-        }.apply {
-            contentDescription = if (store.isFavorite(game.id)) "Remove ${game.title} from favorites" else "Add ${game.title} to favorites"
+        val fav = store.isFavorite(game.id)
+        top.addView(MaterialButton(this).apply {
+            text = if (fav) "★" else "☆"
+            textSize = 18f
+            isAllCaps = false
             minWidth = dp(48)
             minHeight = dp(48)
+            insetTop = 0
+            insetBottom = 0
+            setPadding(0, 0, 0, 0)
+            backgroundTintList = null
+            setBackgroundResource(android.R.color.transparent)
+            setTextColor(getColor(if (fav) R.color.arcade_orange else R.color.arcade_on_surface_variant))
+            contentDescription = if (fav) "Remove ${game.title} from favorites" else "Add ${game.title} to favorites"
+            setOnClickListener {
+                it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                store.toggleFavorite(game.id)
+                if (screen == Screen.HOME) showHome() else showLibrary()
+            }
         })
         block.addView(top)
         block.addView(TextView(this).apply {
             text = game.title
-            textSize = 21f
+            textSize = 20f
             setTextColor(getColor(R.color.arcade_ink))
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setPadding(0, dp(14), 0, 0)
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(0, dp(10), 0, 0)
         })
         block.addView(TextView(this).apply {
             text = game.description
-            textSize = 15f
+            textSize = 14f
             setTextColor(getColor(R.color.arcade_on_surface_variant))
-            setPadding(0, dp(7), 0, dp(12))
+            setPadding(0, dp(5), 0, dp(10))
         })
         if (selected) {
             val state = store.loadGame(game.id).render()
             block.addView(TextView(this).apply {
                 text = state.subtitle
-                textSize = 14f
+                textSize = 13f
                 setTextColor(getColor(R.color.arcade_on_primary_container))
-                setPadding(0, 0, 0, dp(8))
+                setTypeface(typeface, Typeface.BOLD)
+                setPadding(0, 0, 0, dp(6))
             })
             state.progress?.takeIf { it.maximum > 0 }?.let { objective ->
-                block.addView(android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
                     max = objective.maximum
-                    progress = objective.current.coerceIn(0, max)
+                    progressDrawable = getDrawable(R.drawable.bg_progress_track)
                     contentDescription = "${objective.label}: ${objective.current} of ${objective.maximum}"
-                    layoutParams = LinearLayout.LayoutParams(-1, dp(8)).apply { bottomMargin = dp(8) }
-                })
+                    layoutParams = LinearLayout.LayoutParams(-1, dp(7)).apply { bottomMargin = dp(8) }
+                }
+                animateProgress(bar, objective.current)
+                block.addView(bar)
             }
-        } else {
-            block.addView(button("Use this game") {
-                store.select(game.id)
-                showLibrary()
-            })
         }
         store.recordFor(game.id)?.let { best ->
             block.addView(TextView(this).apply {
                 text = "Personal best · ${best.label} ${best.value}"
-                textSize = 13f
+                textSize = 12f
                 setTextColor(getColor(R.color.arcade_on_surface_variant))
                 setPadding(0, 0, 0, dp(8))
             })
         }
-        block.addView(button("Start notification") { startGame(game.id) })
-        parent.addView(block, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, dp(14)) })
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        if (!selected) {
+            actions.addView(secondaryButton("Select") {
+                store.select(game.id)
+                showLibrary()
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(-2, dp(48)).apply { marginEnd = dp(8) }
+            })
+        }
+        actions.addView(primaryButton(if (selected) "Start notification" else "Play in shade") {
+            startGame(game.id)
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f)
+        })
+        block.addView(actions)
+        parent.addView(block, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, dp(12)) })
     }
 
     private fun text(value: String, size: Int, bold: Boolean) {
         content.addView(textView(value, size, bold).apply {
             if (bold && size >= 18) ViewCompat.setAccessibilityHeading(this, true)
-            setPadding(0, 0, 0, dp(12))
+            if (!bold) setTextColor(getColor(R.color.arcade_on_surface_variant))
+            setPadding(0, 0, 0, dp(10))
         })
     }
 
@@ -767,14 +1152,40 @@ class MainActivity : AppCompatActivity() {
         text = value
         textSize = size.toFloat()
         setTextColor(getColor(R.color.arcade_ink))
-        if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
+        if (bold) setTypeface(typeface, Typeface.BOLD)
     }
 
-    private fun button(label: String, click: () -> Unit) = MaterialButton(this).apply {
+    private fun primaryButton(label: String, click: () -> Unit) = MaterialButton(this).apply {
         text = label
-        setOnClickListener { click() }
         isAllCaps = false
-        minHeight = dp(52)
+        minHeight = dp(48)
+        insetTop = 0
+        insetBottom = 0
+        backgroundTintList = null
+        setBackgroundResource(R.drawable.bg_chip_selected)
+        setTextColor(getColor(R.color.notification_on_accent))
+        setTypeface(typeface, Typeface.BOLD)
+        attachPressMotion(this)
+        setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            click()
+        }
+    }
+
+    private fun secondaryButton(label: String, click: () -> Unit) = MaterialButton(this).apply {
+        text = label
+        isAllCaps = false
+        minHeight = dp(48)
+        insetTop = 0
+        insetBottom = 0
+        backgroundTintList = null
+        setBackgroundResource(R.drawable.bg_chip_default)
+        setTextColor(getColor(R.color.arcade_ink))
+        attachPressMotion(this)
+        setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            click()
+        }
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).roundToInt()

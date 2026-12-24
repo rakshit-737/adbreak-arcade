@@ -24,7 +24,7 @@ class MastermindMiniGame : ArcadeGame {
     private var won = false
     private var comparable = true
     private var guessed = 0
-    private var feedback = "Exact = right position · misplaced = right digit, wrong position"
+    private var feedback = "● exact position · ◐ right digit, wrong spot"
 
     override fun reset() {
         puzzleIndex = (puzzleIndex + 1) % puzzles.size
@@ -36,7 +36,7 @@ class MastermindMiniGame : ArcadeGame {
         won = false
         comparable = true
         guessed = 0
-        feedback = "Exact = right position · misplaced = right digit, wrong position"
+        feedback = "● exact position · ◐ right digit, wrong spot"
     }
 
     override fun apply(action: GameAction): Boolean {
@@ -83,10 +83,14 @@ class MastermindMiniGame : ArcadeGame {
         val bestExact = history.maxOfOrNull { match(puzzle.secret, puzzle.choices[it]).first } ?: 0
         return GameViewState(
             title = title,
-            subtitle = if (over) "Round over — start a new code" else "Crack one of four codes · Attempt ${attempts + 1}/4",
-            scoreLine = if (history.isEmpty()) "Use as few guesses as possible" else history.joinToString(" · ") {
+            subtitle = when {
+                over && won -> "Solved ${puzzle.secret} in $attempts"
+                over -> "Missed — code was ${puzzle.secret}"
+                else -> "Crack one of four codes · Attempt ${attempts + 1}/4"
+            },
+            scoreLine = if (history.isEmpty()) "● exact · ◐ misplaced · fewer guesses win" else history.joinToString(" · ") {
                 val (exact, misplaced) = match(puzzle.secret, puzzle.choices[it])
-                "${puzzle.choices[it]}: ${exact}E/${misplaced}M"
+                "${puzzle.choices[it]}:${exact}●${misplaced}◐"
             },
             buttons = if (over) listOf("NEW GAME") else puzzle.choices,
             buttonActions = if (over) listOf(GameAction.NEW_GAME) else actions,

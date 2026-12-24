@@ -110,10 +110,11 @@ class HigherLowerGame(private val random: Random = Random()) : ArcadeGame {
         } else {
             listOf(GameAction.PRIMARY, GameAction.SECONDARY, GameAction.CELL_1)
         }
+        val pips = "●".repeat(attempts.coerceIn(0, attemptLimit)) + "○".repeat((attemptLimit - attempts).coerceIn(0, attemptLimit))
         return GameViewState(
             title,
             message,
-            "Range $low–$high  ·  Tries $attempts/$attemptLimit  ·  Win streak $streak",
+            "Range $low–$high  ·  $pips  ·  Pts $score  ·  ★$streak",
             labels,
             actions,
             feedback = feedback,

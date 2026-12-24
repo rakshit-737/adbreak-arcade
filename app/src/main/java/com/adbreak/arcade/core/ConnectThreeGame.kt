@@ -80,8 +80,19 @@ class ConnectThreeGame : ArcadeGame {
     }
 
     override fun render(): GameViewState {
-        val boardText = (0..2).joinToString(" / ") { row ->
-            board.slice(row * 3 until row * 3 + 3).joinToString("")
+        val boardText = (0..2).joinToString(" │ ") { row ->
+            board.slice(row * 3 until row * 3 + 3).joinToString("") { ch ->
+                when (ch) {
+                    'X' -> "✕"
+                    'O' -> "○"
+                    else -> "·"
+                }
+            }
+        }
+        val colLabels = (0..2).map { col ->
+            val filled = (0..2).count { row -> board[row * 3 + col] != '.' }
+            val meter = "●".repeat(filled) + "·".repeat(3 - filled)
+            if (filled == 3) "COL ${col + 1}\nFULL" else "COL ${col + 1} ↓\n$meter"
         }
         val phase = when {
             !over -> GamePhase.PLAYING
@@ -94,11 +105,11 @@ class ConnectThreeGame : ArcadeGame {
             .maxOfOrNull { line -> line.count { board[it] == 'X' } } ?: 0
         return GameViewState(
             title = title,
-            subtitle = if (over) feedback else "Connect 3 X · row, column, or diagonal",
+            subtitle = if (over) "Final: $boardText" else "Connect 3 ✕ · row, column, or diagonal",
             scoreLine = "Moves $moves  ·  $boardText",
             buttons = if (over) listOf("NEW ROUND") else emptyList(),
             buttonActions = if (over) listOf(GameAction.NEW_GAME) else emptyList(),
-            cellButtons = if (over) emptyList() else listOf("COL 1", "COL 2", "COL 3"),
+            cellButtons = if (over) emptyList() else colLabels,
             cellActions = if (over) emptyList() else actions,
             feedback = feedback,
             isTerminal = over,

@@ -9,6 +9,7 @@ class RockPaperScissorsGame(private val random: Random = Random()) : ArcadeGame 
     override val description = "Play five fair, random throws. Each arcade move is locked before you choose."
 
     private val moves = listOf("Rock", "Paper", "Scissors")
+    private val moveGlyphs = listOf("🪨", "📄", "✂️")
     private var round = 0
     private var computerMove = random.nextInt(3)
     private var movePlan = computerMove.toString() + (1..4).joinToString("") { random.nextInt(3).toString() }
@@ -16,7 +17,7 @@ class RockPaperScissorsGame(private val random: Random = Random()) : ArcadeGame 
     private var wins = 0
     private var losses = 0
     private var draws = 0
-    private var feedback = "Random opponent · move already locked · draws use a throw"
+    private var feedback = "Move locked · pick your throw (draws count)"
 
     override fun reset() {
         round = 0
@@ -26,7 +27,7 @@ class RockPaperScissorsGame(private val random: Random = Random()) : ArcadeGame 
         wins = 0
         losses = 0
         draws = 0
-        feedback = "Random opponent · move already locked · draws use a throw"
+        feedback = "Move locked · pick your throw (draws count)"
     }
 
     override fun apply(action: GameAction): Boolean {
@@ -41,19 +42,20 @@ class RockPaperScissorsGame(private val random: Random = Random()) : ArcadeGame 
             GameAction.CELL_1 -> 2
             else -> return false
         }
+        val match = "${moveGlyphs[playerMove]} vs ${moveGlyphs[computerMove]}"
         val result = (playerMove - computerMove + 3) % 3
         when (result) {
             0 -> {
                 draws++
-                feedback = "Draw — both chose ${moves[playerMove]}"
+                feedback = "$match · Draw — both chose ${moves[playerMove]}"
             }
             1 -> {
                 wins++
-                feedback = "You win — ${rule(playerMove)}"
+                feedback = "$match · You win — ${rule(playerMove)}"
             }
             else -> {
                 losses++
-                feedback = "Arcade wins — ${rule(computerMove)}"
+                feedback = "$match · Arcade wins — ${rule(computerMove)}"
             }
         }
         round++
@@ -66,18 +68,21 @@ class RockPaperScissorsGame(private val random: Random = Random()) : ArcadeGame 
 
     private fun rule(winner: Int) = listOf("Rock breaks Scissors", "Paper covers Rock", "Scissors cut Paper")[winner]
 
-    override fun render() = GameViewState(
-        title = title,
-        subtitle = if (isOver()) "Five throws complete · ${if (wins > losses) "You win" else if (wins < losses) "Arcade wins" else "Tied"}" else "Throw ${if (bounded) "${round + 1}/5" else "${round + 1}"} · choose a move",
-        scoreLine = "Wins $wins  ·  Losses $losses  ·  Draws $draws",
-        buttons = if (isOver()) listOf("NEW MATCH") else moves,
-        buttonActions = if (isOver()) listOf(GameAction.NEW_GAME) else listOf(GameAction.PRIMARY, GameAction.SECONDARY, GameAction.CELL_1),
-        feedback = feedback,
-        isTerminal = isOver(),
-        phase = if (!isOver()) GamePhase.PLAYING else if (wins > losses) GamePhase.WON else if (wins < losses) GamePhase.LOST else GamePhase.DRAW,
-        progress = if (bounded) GameProgress(round, 5, "Throws played") else null,
-        record = if (isOver()) GameRecord(wins, "Wins / 5 throws") else null
-    )
+    override fun render(): GameViewState {
+        val pips = if (bounded) "●".repeat(round.coerceIn(0, 5)) + "○".repeat((5 - round).coerceIn(0, 5)) + "  ·  " else ""
+        return GameViewState(
+            title = title,
+            subtitle = if (isOver()) "Five throws complete · ${if (wins > losses) "You win" else if (wins < losses) "Arcade wins" else "Tied"}" else "Throw ${if (bounded) "${round + 1}/5" else "${round + 1}"} · choose a move",
+            scoreLine = "${pips}W $wins  ·  L $losses  ·  D $draws",
+            buttons = if (isOver()) listOf("NEW MATCH") else moves.mapIndexed { idx, name -> "${moveGlyphs[idx]} $name" },
+            buttonActions = if (isOver()) listOf(GameAction.NEW_GAME) else listOf(GameAction.PRIMARY, GameAction.SECONDARY, GameAction.CELL_1),
+            feedback = feedback,
+            isTerminal = isOver(),
+            phase = if (!isOver()) GamePhase.PLAYING else if (wins > losses) GamePhase.WON else if (wins < losses) GamePhase.LOST else GamePhase.DRAW,
+            progress = if (bounded) GameProgress(round, 5, "Throws played") else null,
+            record = if (isOver()) GameRecord(wins, "Wins / 5 throws") else null
+        )
+    }
 
     override fun encode() = JSONObject().apply {
         put("v", 2)

@@ -63,18 +63,23 @@ class TapCounterGame : ArcadeGame {
         else -> false
     }
 
-    override fun render() = GameViewState(
-        title = title,
-        subtitle = if (taps >= TARGET) "Sprint complete — replay when ready" else "Reach $TARGET taps · combo rises after every 5 taps",
-        scoreLine = "Score $score  ·  Taps $taps/$TARGET",
-        buttons = if (taps >= TARGET) listOf("NEW SPRINT") else listOf("TAP"),
-        buttonActions = if (taps >= TARGET) listOf(GameAction.NEW_GAME) else listOf(GameAction.PRIMARY),
-        feedback = feedback,
-        isTerminal = taps >= TARGET,
-        phase = if (taps >= TARGET) GamePhase.WON else GamePhase.PLAYING,
-        progress = GameProgress(taps, TARGET, "Taps"),
-        record = if (taps >= TARGET && streak == TARGET) GameRecord(score, "Sprint points") else null,
-    )
+    override fun render(): GameViewState {
+        val nextMultiplier = 1 + (streak / 5).coerceAtMost(3)
+        val tierFill = taps % 5
+        val tierPips = "●".repeat(tierFill) + "○".repeat(5 - tierFill)
+        return GameViewState(
+            title = title,
+            subtitle = if (taps >= TARGET) "Sprint complete — replay when ready" else "Reach $TARGET taps · combo rises every 5 ($tierPips)",
+            scoreLine = "Score $score  ·  x$nextMultiplier  ·  Taps $taps/$TARGET",
+            buttons = if (taps >= TARGET) listOf("NEW SPRINT") else listOf("TAP +$nextMultiplier"),
+            buttonActions = if (taps >= TARGET) listOf(GameAction.NEW_GAME) else listOf(GameAction.PRIMARY),
+            feedback = feedback,
+            isTerminal = taps >= TARGET,
+            phase = if (taps >= TARGET) GamePhase.WON else GamePhase.PLAYING,
+            progress = GameProgress(taps, TARGET, "Taps"),
+            record = if (taps >= TARGET && streak == TARGET) GameRecord(score, "Sprint points") else null,
+        )
+    }
 
     override fun encode() = JSONObject().apply {
         put("v", 3)

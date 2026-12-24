@@ -1,4 +1,26 @@
-# AdBreak Arcade 1.6.0 release checklist
+# AdBreak Arcade 2.0.0 release checklist
+
+## 2.0.0 Premium Arcade Edition (2026-12-25)
+
+- [x] Adaptive Android launcher icon (`mipmap-anydpi-v26`) + monochrome themed
+  icon, updated `favicon.svg`, `apple-touch-icon.png`, `og-image.svg`, and
+  `og-image.png` with zero lingering violet branding.
+- [x] Bespoke matte hardware banner pack (`readme-banner.png`,
+  `catalogue-showcase.png`, `release-v2-banner.png`, website WebP banners, and
+  three lightweight embedded Android WebP banners).
+- [x] Pill-styled `RemoteViews` notification layouts with phase badges, family
+  accent stripe, rounded determinate progress bar, tactile button/cell tiles,
+  WCAG AA verified light/dark contrast, and expanded TalkBack descriptions.
+- [x] Upgraded Android launcher with vector bottom-nav icons, staggered screen
+  entrances, animated XP/objective bars, pulsing live badge, press bounce +
+  haptic feedback (reduced-motion safe), and Scores KPI summary strip.
+- [x] Visual and readability polish across all 25 offline game models while
+  preserving `PersonalRecord` contracts and existing test invariants.
+- [x] Interactive website upgraded to 10 live browser cabinets (added Nim &
+  Cipher Vault), Web Audio tactile synth, Memory flash playback, Tic-Tac-Toe
+  winning line, live `localStorage` browser profile, scroll-progress rail,
+  editorial marquee, and patched Vite (0 npm vulnerabilities).
+- [x] Version code `8`, version name `2.0.0`, and compile/target SDK 36 aligned.
 
 ## 1.6.0 product redesign (2026-11-03)
 

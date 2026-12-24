@@ -28,9 +28,6 @@ class MemoryChallengeGame(private val random: Random = Random()) : ArcadeGame {
     private var targetLevel = 5
     private var recordEligible = true
 
-    private val accuracyPercent: Int
-        get() = if (totalInputs == 0) 0 else correctInputs * 100 / totalInputs
-
     override fun reset() {
         sequence = List(2) { random.nextInt(4) + 1 }
         input.clear()
@@ -103,22 +100,26 @@ class MemoryChallengeGame(private val random: Random = Random()) : ArcadeGame {
         return true
     }
 
-    override fun render() = GameViewState(
-        title = title,
-        subtitle = message,
-        scoreLine = "Pattern $level/$targetLevel  ·  Input ${input.size}/${sequence.size}  ·  Tries $lives/3",
-        buttons = if (mastered || roundEnded) listOf("NEW RUN") else listOf("1", "2", "3", "4"),
-        buttonActions = if (mastered || roundEnded) listOf(GameAction.NEW_GAME) else listOf(GameAction.PRIMARY, GameAction.SECONDARY, GameAction.CELL_1, GameAction.CELL_2),
-        feedback = feedback,
-        isTerminal = mastered || roundEnded,
-        phase = when {
-            mastered -> GamePhase.WON
-            roundEnded -> GamePhase.LOST
-            else -> GamePhase.PLAYING
-        },
-        progress = GameProgress(if (mastered) level else level - 1, targetLevel, "Patterns cleared"),
-        record = if (mastered && recordEligible) GameRecord(mistakes, "Mistakes in clear", higherIsBetter = false) else null,
-    )
+    override fun render(): GameViewState {
+        val slots = "●".repeat(input.size.coerceIn(0, sequence.size)) + "○".repeat((sequence.size - input.size).coerceIn(0, sequence.size))
+        val hearts = "♥".repeat(lives.coerceIn(0, 3)) + "○".repeat((3 - lives).coerceIn(0, 3))
+        return GameViewState(
+            title = title,
+            subtitle = message,
+            scoreLine = "Lv $level/$targetLevel  ·  $slots  ·  $hearts  ·  Pts $score",
+            buttons = if (mastered || roundEnded) listOf("NEW RUN") else listOf("1", "2", "3", "4"),
+            buttonActions = if (mastered || roundEnded) listOf(GameAction.NEW_GAME) else listOf(GameAction.PRIMARY, GameAction.SECONDARY, GameAction.CELL_1, GameAction.CELL_2),
+            feedback = feedback,
+            isTerminal = mastered || roundEnded,
+            phase = when {
+                mastered -> GamePhase.WON
+                roundEnded -> GamePhase.LOST
+                else -> GamePhase.PLAYING
+            },
+            progress = GameProgress(if (mastered) level else level - 1, targetLevel, "Patterns cleared"),
+            record = if (mastered && recordEligible) GameRecord(mistakes, "Mistakes in clear", higherIsBetter = false) else null,
+        )
+    }
 
     override fun encode() = JSONObject().apply {
         put("v", 4)

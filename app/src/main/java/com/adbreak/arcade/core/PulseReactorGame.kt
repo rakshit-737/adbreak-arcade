@@ -125,36 +125,40 @@ class PulseReactorGame(private val random: Random = Random()) : ArcadeGame {
         return true
     }
 
-    override fun render() = GameViewState(
-        title = title,
-        subtitle = when {
-            won -> "Reactor stable — Level $level complete · replay for another run"
-            ended -> "Reactor overloaded at Level $level · replay to try again"
-            else -> if (patternVisible) {
-                "Level $level/$MAX_LEVEL · Memorize ${sequence.joinToString(" ")} · first tap hides it"
-            } else {
-                "Level $level/$MAX_LEVEL · Repeat the pattern · Input ${input.size}/${sequence.size}${if (input.size == sequence.lastIndex) " · Last pulse" else ""}"
-            }
-        },
-        scoreLine = "Score $score  ·  Level $level  ·  Streak $streak  ·  Best $best  ·  Mistakes $mistakes/$MISTAKE_BUDGET",
-        buttons = if (ended) listOf("NEW RUN") else listOf("1", "2", "3", "4"),
-        buttonActions = if (ended) listOf(GameAction.NEW_GAME) else listOf(
-            GameAction.PRIMARY,
-            GameAction.SECONDARY,
-            GameAction.CELL_1,
-            GameAction.CELL_2,
-        ),
-        feedback = feedback,
-        isTerminal = ended,
-        progress = GameProgress(if (won) MAX_LEVEL else level - 1, MAX_LEVEL, "Patterns completed"),
-        record = best.takeIf { it > 0 }?.let { GameRecord(it, "Best streak") },
-        disabledActions = emptyMap(),
-        phase = when {
-            won -> GamePhase.WON
-            ended -> GamePhase.LOST
-            else -> GamePhase.PLAYING
-        },
-    )
+    override fun render(): GameViewState {
+        val shields = "⚡".repeat(mistakesRemaining.coerceIn(0, MISTAKE_BUDGET)) + "○".repeat(mistakes.coerceIn(0, MISTAKE_BUDGET))
+        val inputSlots = "●".repeat(input.size.coerceIn(0, sequence.size)) + "○".repeat((sequence.size - input.size).coerceAtLeast(0))
+        return GameViewState(
+            title = title,
+            subtitle = when {
+                won -> "Reactor stable — Level $level complete · replay for another run"
+                ended -> "Reactor overloaded at Level $level · replay to try again"
+                else -> if (patternVisible) {
+                    "Level $level/$MAX_LEVEL · Memorize ${sequence.joinToString(" ")} · first tap hides it"
+                } else {
+                    "Level $level/$MAX_LEVEL · Repeat the pattern · $inputSlots${if (input.size == sequence.lastIndex) " · Last" else ""}"
+                }
+            },
+            scoreLine = "Pts $score  ·  ★$streak  ·  Best $best  ·  $shields",
+            buttons = if (ended) listOf("NEW RUN") else listOf("1", "2", "3", "4"),
+            buttonActions = if (ended) listOf(GameAction.NEW_GAME) else listOf(
+                GameAction.PRIMARY,
+                GameAction.SECONDARY,
+                GameAction.CELL_1,
+                GameAction.CELL_2,
+            ),
+            feedback = feedback,
+            isTerminal = ended,
+            progress = GameProgress(if (won) MAX_LEVEL else level - 1, MAX_LEVEL, "Patterns completed"),
+            record = best.takeIf { it > 0 }?.let { GameRecord(it, "Best streak") },
+            disabledActions = emptyMap(),
+            phase = when {
+                won -> GamePhase.WON
+                ended -> GamePhase.LOST
+                else -> GamePhase.PLAYING
+            },
+        )
+    }
 
     override fun encode() = JSONObject().apply {
         put("v", VERSION)

@@ -353,11 +353,12 @@ class PocketDungeonGame : ArcadeGame {
 
         val room = rooms[roomIndex]
         return if (inCombat) {
+            val enemyMax = enemies.getOrNull(enemyIndex)?.maxHealth ?: enemyHealth.coerceAtLeast(1)
             GameViewState(
                 title = title,
-                subtitle = "${currentEnemyName.orEmpty()} HP $enemyHealth · turn-based combat · ${enemyIntent()}",
+                subtitle = "${currentEnemyName.orEmpty()} HP $enemyHealth/$enemyMax · turn-based combat · ${enemyIntent()}",
                 scoreLine = scoreLine(),
-                buttons = listOf("HIT $ATTACK_DAMAGE", if (combatBeat == 2) "PARRY · counter 2" else "GUARD · block $GUARD_BLOCK", "POTION +$POTION_HEAL ($potions)"),
+                buttons = listOf("HIT\n$ATTACK_DAMAGE dmg", if (combatBeat == 2) "PARRY\ncounter 2" else "GUARD\nblock $GUARD_BLOCK", "POTION\n+$POTION_HEAL ($potions)"),
                 buttonActions = listOf(GameAction.PRIMARY, GameAction.SECONDARY, GameAction.CELL_1),
                 feedback = feedback,
                 progress = dungeonProgress(),
@@ -370,10 +371,10 @@ class PocketDungeonGame : ArcadeGame {
             )
         } else {
             val roomButtons = when (room.kind) {
-                RoomKind.BATTLE -> listOf("FIGHT", "SCOUT · −1 potion")
-                RoomKind.BOSS -> listOf("CHALLENGE", "SCOUT · −1 potion")
-                RoomKind.LOOT -> listOf("RELIC · −3 HP", "SAFE · +8 gold")
-                RoomKind.HEAL -> listOf("REST · +8 HP", "PRAY · +4 HP +3 ward")
+                RoomKind.BATTLE -> listOf("FIGHT\nfull HP", "SCOUT\n−1p · −2HP")
+                RoomKind.BOSS -> listOf("CHALLENGE\nfull HP", "SCOUT\n−1p · −2HP")
+                RoomKind.LOOT -> listOf("RELIC\n−3HP +14g", "SAFE\n+8 gold")
+                RoomKind.HEAL -> listOf("REST\n+8 HP", "PRAY\n+4HP +3⛨")
             }
             GameViewState(
                 title = title,
@@ -382,9 +383,9 @@ class PocketDungeonGame : ArcadeGame {
                 buttons = roomButtons,
                 buttonActions = listOf(GameAction.PRIMARY, GameAction.SECONDARY),
                 feedback = feedback + when (room.kind) {
-                    RoomKind.BATTLE, RoomKind.BOSS -> "\nScout spends 1 potion for −2 enemy HP · heavy every third reply: guard to parry"
-                    RoomKind.LOOT -> "\nRelic: +14 gold, +1 potion, +40 score if you escape · trap costs 3 HP"
-                    RoomKind.HEAL -> "\nWard absorbs damage after guarding · choose healing or protection"
+                    RoomKind.BATTLE, RoomKind.BOSS -> "\nScout: 1p→−2HP · guard parries heavy"
+                    RoomKind.LOOT -> "\nRelic: +14g +1p +40 escape · −3HP trap"
+                    RoomKind.HEAL -> "\nWard blocks damage after guard"
                 },
                 progress = dungeonProgress(),
                 record = score.takeIf { it > 0 }?.let { GameRecord(it, "Dungeon score") },
@@ -398,7 +399,7 @@ class PocketDungeonGame : ArcadeGame {
     }
 
     private fun scoreLine(): String =
-        "Health $health/$MAX_HEALTH · Potions $potions · Ward $ward · Gold $gold · Score $score"
+        "♥$health/$MAX_HEALTH · 🧪$potions · ⛨$ward · ${gold}g · ${score}pt"
 
     private fun dungeonProgress(): GameProgress =
         GameProgress(roomsCleared, TOTAL_ROOMS, "Defeat the dragon · relic ${if (relic) "secured" else "optional +40"}")

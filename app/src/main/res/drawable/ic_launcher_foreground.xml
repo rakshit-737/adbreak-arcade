@@ -1,0 +1,25 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Adaptive safe-zone (66x66 centered at 54,54) -->
+    <path
+        android:fillColor="#89916B"
+        android:pathData="M79,34m-3.2,0a3.2,3.2 0,1 0,6.4 0a3.2,3.2 0,1 0,-6.4 0" />
+    <path
+        android:fillColor="#F5F4EF"
+        android:pathData="M39,40h30c7.7,0 14,6.3 14,14s-6.3,14 -14,14H39c-7.7,0 -14,-6.3 -14,-14s6.3,-14 14,-14z" />
+    <path
+        android:fillColor="#E56B45"
+        android:pathData="M50.5,40h2.8v9.5h-2.8zM54.8,40h2.8v9.5h-2.8z" />
+    <path
+        android:fillColor="#151515"
+        android:pathData="M36.5,47.2h4v4.8h4.8v4h-4.8v4.8h-4v-4.8h-4.8v-4h4.8z" />
+    <path
+        android:fillColor="#E56B45"
+        android:pathData="M68.8,50.8m-3.3,0a3.3,3.3 0,1 0,6.6 0a3.3,3.3 0,1 0,-6.6 0" />
+    <path
+        android:fillColor="#E56B45"
+        android:pathData="M62.4,57.8m-3.3,0a3.3,3.3 0,1 0,6.6 0a3.3,3.3 0,1 0,-6.6 0" />
+</vector>

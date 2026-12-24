@@ -292,7 +292,7 @@ class MicroTowerCommandGame : ArcadeGame {
     override fun render(): GameViewState {
         val terminal = result != Result.PLAYING
         val subtitle = when (result) {
-            Result.PLAYING -> "Path 1→3→5→7→9 · ${if (wave == MAX_WAVES) "Final wave · " else ""}${pending.size} queued / ${enemies.size} active · next ${pending.firstOrNull()?.let { "${it.label} ${it.maxHealth}HP" } ?: "none"} · brackets show range"
+            Result.PLAYING -> "Path 1→3→5→7→9 · ${if (wave == MAX_WAVES) "Final · " else ""}${pending.size}Q/${enemies.size}A · next ${pending.firstOrNull()?.let { "${it.label} ${it.maxHealth}HP" } ?: "none"}"
             Result.WON -> "Victory · replay to command another defence"
             Result.LOST -> "Defeat · replay with better tower timing"
         }
@@ -308,16 +308,16 @@ class MicroTowerCommandGame : ArcadeGame {
             } else {
                 val pathPosition = PATH_CELLS.indexOf(cell)
                 val occupants = enemies.filter { it.position == pathPosition }
-                if (occupants.isEmpty()) "PATH" else occupants.joinToString("+") { "${it.type.code}${it.health}" }
+                if (occupants.isEmpty()) "PATH" else occupants.joinToString("+") { "${it.type.code}${it.health}${if (it.slowed) "❄" else ""}" }
             }
             "${cell + 1}:$content"
         }
         return GameViewState(
             title = title,
             subtitle = subtitle,
-            scoreLine = "Gold $gold · Base $baseHealth/$MAX_BASE_HEALTH · Wave $wave/$MAX_WAVES · Turn $turns · " +
-                if (selectedType == TowerType.DART) "Dart 4g: 4 hit; upgrade +2 hit/range" else "Frost 5g: 2 hit + stop; upgrade +1 hit/range",
-            buttons = if (terminal) listOf("REPLAY") else listOf("TYPE ${selectedType.code}", "END TURN"),
+            scoreLine = "Gold $gold · ♥$baseHealth/$MAX_BASE_HEALTH · W$wave/$MAX_WAVES · T$turns · " +
+                if (selectedType == TowerType.DART) "D4g:4dmg" else "F5g:2+❄",
+            buttons = if (terminal) listOf("REPLAY") else listOf("USE ${selectedType.label} ${selectedType.buildCost}g", "END TURN"),
             buttonActions = if (terminal) listOf(GameAction.NEW_GAME) else listOf(GameAction.PRIMARY, GameAction.SECONDARY),
             cellButtons = board,
             cellActions = (0 until TOTAL_CELLS).map { GameAction.values()[GameAction.CELL_1.ordinal + it] },

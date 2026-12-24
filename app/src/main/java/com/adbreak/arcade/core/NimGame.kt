@@ -64,8 +64,8 @@ class NimGame : ArcadeGame {
         if (over) {
             return GameViewState(
                 title = title,
-                subtitle = feedback,
-                scoreLine = "Wins $wins  ·  Losses $losses  ·  Moves $moves",
+                subtitle = if (wins > 0) "You win · last stone taken" else "Arcade wins · try leaving 4s",
+                scoreLine = "Start $startingStones  ·  Moves $moves  ·  ${if (wins > 0) "Victory" else "Defeat"}",
                 buttons = listOf("NEW ROUND"),
                 buttonActions = listOf(GameAction.NEW_GAME),
                 feedback = feedback,
@@ -76,10 +76,12 @@ class NimGame : ArcadeGame {
             )
         }
         val amounts = (1..3)
+        val stoneGroups = (0 until stones).chunked(4).joinToString(" · ") { "●".repeat(it.size) }
+        val nextSafe = stones - (stones % 4)
         return GameViewState(
             title = title,
-            subtitle = "$stones stones remain · take the last to win",
-            scoreLine = "Wins $wins  ·  Losses $losses  ·  Moves $moves",
+            subtitle = "$stones ${if (stones == 1) "stone remains" else "stones remain"} · $stoneGroups",
+            scoreLine = "Moves $moves  ·  Start $startingStones  ·  ${if (stones % 4 == 0) "Danger: 4×" else "Target: leave $nextSafe"}",
             buttons = amounts.map { "TAKE $it" },
             buttonActions = amounts.map { amount ->
                 when (amount) {
@@ -91,7 +93,9 @@ class NimGame : ArcadeGame {
             feedback = feedback,
             progress = GameProgress(startingStones - stones, startingStones, "Stones removed"),
             disabledActions = listOf(GameAction.PRIMARY, GameAction.SECONDARY, GameAction.CELL_1)
-                .mapIndexedNotNull { index, action -> if (index + 1 > stones) action to "Only $stones stones remain" else null }.toMap()
+                .mapIndexedNotNull { index, action ->
+                    if (index + 1 > stones) action to if (stones == 1) "Only 1 stone remains" else "Only $stones stones remain" else null
+                }.toMap()
         )
     }
 

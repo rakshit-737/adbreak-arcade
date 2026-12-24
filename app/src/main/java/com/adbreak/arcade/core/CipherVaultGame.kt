@@ -275,7 +275,7 @@ class CipherVaultGame(private val random: Random = Random()) : ArcadeGame {
             } else {
                 "Match ${secret.length} digits (1–$activeDigits) · known ${revealed.joinToString("") { it?.toString() ?: "·" }} · ${if (legacyRules) "legacy vault" else "${candidateCount()} candidates"}"
             },
-            scoreLine = "Guess $pattern  ·  Attempts $attempts/$attemptLimit  ·  Hints $hintsAvailable  ·  Score $score  ·  Streak $streak",
+            scoreLine = "Guess $pattern  ·  $attempts/$attemptLimit  ·  H$hintsAvailable  ·  $score" + if (streak > 0) "  ·  ★$streak" else "",
             buttons = controls.map { it.first },
             buttonActions = controls.map { it.second },
             cellButtons = if (roundEnded) emptyList() else (1..DIGIT_COUNT).map {
@@ -290,7 +290,11 @@ class CipherVaultGame(private val random: Random = Random()) : ArcadeGame {
                 if (history.isNotEmpty()) {
                     val guess = history[historyCursor]
                     val clue = evaluateClues(secret, guess)
-                    append("Clue ${historyStart + historyCursor + 1}: $guess · ${clue.exact} exact ${clue.misplaced} misplaced\n")
+                    append("Clue ${historyStart + historyCursor + 1}: $guess · ${clue.exact} exact ${clue.misplaced} misplaced")
+                    if (roundEnded || feedback.startsWith("Hint") || feedback.startsWith("Draft") || feedback.startsWith("Last") || feedback.startsWith("Guess ready")) {
+                        append(" — $feedback")
+                    }
+                    append('\n')
                 }
                 append(feedback)
                 if (hintsUsed > 0) append("\nKnown: ${revealed.joinToString(" ") { it?.toString() ?: "·" }}")

@@ -72,10 +72,11 @@ class TriviaBlitzGame : ArcadeGame {
 
     override fun render(): GameViewState {
         val question = questions[questionIndex]
+        val tag = if (bounded) "Q${attempts + 1}/${questions.size}  ·  " else ""
         return GameViewState(
             title = title,
             subtitle = if (isOver()) "Deck complete · $score/${questions.size} correct" else question.prompt,
-            scoreLine = "Correct $score/$attempts  ·  Streak $streak",
+            scoreLine = if (attempts == 0) "${tag}Score 0  ·  ★0" else "${tag}Correct $score/$attempts  ·  ★$streak",
             buttons = if (isOver()) listOf("NEW DECK") else question.choices.drop(startIndex % 4) + question.choices.take(startIndex % 4),
             buttonActions = if (isOver()) listOf(GameAction.NEW_GAME) else listOf(GameAction.PRIMARY, GameAction.SECONDARY, GameAction.CELL_1, GameAction.CELL_2),
             feedback = feedback,

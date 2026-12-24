@@ -67,10 +67,11 @@ class EmojiDecodeGame : ArcadeGame {
 
     override fun render(): GameViewState {
         val puzzle = puzzles[puzzleIndex]
+        val pips = if (bounded) "●".repeat(attempts.coerceIn(0, puzzles.size)) + "○".repeat((puzzles.size - attempts).coerceIn(0, puzzles.size)) + "  ·  " else ""
         return GameViewState(
             title = title,
-            subtitle = if (isOver()) "Deck complete · $score/${puzzles.size} correct" else "Read left to right: ${puzzle.clue}",
-            scoreLine = "Correct $score/$attempts  ·  Streak $streak",
+            subtitle = if (isOver()) "Deck complete · $score/${puzzles.size} correct" else "Clue ${attempts + 1}/${puzzles.size}: ${puzzle.clue}",
+            scoreLine = if (attempts == 0) "${pips}Score 0  ·  ★0" else "${pips}Correct $score/$attempts  ·  ★$streak",
             buttons = if (isOver()) listOf("NEW DECK") else puzzle.choices.drop(startIndex % 4) + puzzle.choices.take(startIndex % 4),
             buttonActions = if (isOver()) listOf(GameAction.NEW_GAME) else listOf(GameAction.PRIMARY, GameAction.SECONDARY, GameAction.CELL_1, GameAction.CELL_2),
             feedback = feedback,

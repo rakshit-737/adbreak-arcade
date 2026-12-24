@@ -23,7 +23,7 @@ class LightsOutMiniGame : ArcadeGame {
         puzzles[puzzleIndex].forEach { toggle(it) }
         moves = 0
         over = false
-        feedback = "Press flips self + orthogonal neighbors · press again to undo · par 3"
+        feedback = "Flips + shape · 3 presses from dark"
     }
 
     override fun apply(action: GameAction): Boolean {
@@ -45,10 +45,10 @@ class LightsOutMiniGame : ArcadeGame {
             wins++
             bestMoves = if (bestMoves == 0) moves else minOf(bestMoves, moves)
             over = true
-            feedback = "Solved in $moves moves · ${if (moves == 3) "perfect par 3" else "par 3; repeated presses cancel"}"
+            feedback = "Solved in $moves · ${if (moves == 3) "perfect par 3!" else "par 3"}"
         } else {
             val remaining = minimumMoves(board.concatToString())
-            feedback = "Pressed ${index + 1} · $remaining ${if (remaining == 1) "press" else "presses"} from dark · press again to undo"
+            feedback = "Tap ${index + 1} · $remaining ${if (remaining == 1) "press" else "presses"} to dark"
         }
         return true
     }
@@ -61,11 +61,11 @@ class LightsOutMiniGame : ArcadeGame {
 
     override fun render(): GameViewState = GameViewState(
         title = title,
-        subtitle = if (over) "Solved — retry or choose a new puzzle" else "Turn all 9 lights off · puzzle ${puzzleIndex + 1}",
+        subtitle = if (over) "Solved — retry or pick next puzzle" else "All dark · puzzle ${puzzleIndex + 1}/${puzzles.size} · par 3",
         scoreLine = "Moves $moves  ·  Wins $wins  ·  Best ${if (bestMoves == 0) "—" else bestMoves}",
         buttons = if (over) listOf("RETRY", "NEW PUZZLE") else listOf("NEW PUZZLE"),
         buttonActions = if (over) listOf(GameAction.NEW_GAME, GameAction.PRIMARY) else listOf(GameAction.PRIMARY),
-        cellButtons = if (over) emptyList() else board.mapIndexed { index, value -> "${index + 1}:${if (value == '1') "ON" else "OFF"}" },
+        cellButtons = if (over) emptyList() else board.mapIndexed { index, value -> "${index + 1}:${if (value == '1') "●" else "○"}" },
         cellActions = if (over) emptyList() else (0..8).map { GameAction.values()[GameAction.CELL_1.ordinal + it] },
         feedback = feedback,
         isTerminal = over,

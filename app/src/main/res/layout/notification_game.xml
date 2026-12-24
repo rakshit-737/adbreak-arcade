@@ -2,62 +2,87 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@color/notification_surface"
+    android:background="@drawable/bg_notif_surface"
     android:orientation="vertical"
-    android:padding="4dp">
+    android:paddingStart="10dp"
+    android:paddingEnd="10dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp">
 
-    <TextView
-        android:id="@+id/notificationGameTitle"
+    <ImageView
+        android:id="@+id/notificationHeaderAccent"
+        android:layout_width="match_parent"
+        android:layout_height="2dp"
+        android:layout_marginBottom="6dp"
+        android:background="@color/notification_accent_fill"
+        android:contentDescription="@null" />
+
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textColor="@color/notification_primary_text"
-        android:textSize="14sp"
-        android:textStyle="bold"
-        android:maxLines="1"
-        android:ellipsize="end" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <TextView
+            android:id="@+id/notificationGameTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/notification_primary_text"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/notificationGamePhase"
+            style="@style/NotificationBadge"
+            android:layout_marginStart="8dp" />
+    </LinearLayout>
+
     <TextView
         android:id="@+id/notificationGameStatus"
         style="@style/NotificationStatus"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
-        android:maxLines="1"
-        android:ellipsize="end" />
+        android:ellipsize="end"
+        android:maxLines="1" />
+
     <TextView
         android:id="@+id/notificationGameSubtitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
-        android:textColor="@color/notification_secondary_text"
-        android:textSize="13sp"
+        android:ellipsize="end"
         android:maxLines="2"
-        android:ellipsize="end" />
+        android:textColor="@color/notification_secondary_text"
+        android:textSize="13sp" />
+
     <TextView
         android:id="@+id/notificationGameScore"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:textColor="@color/notification_accent"
-        android:textSize="14sp"
-        android:textStyle="bold"
+        android:layout_marginTop="3dp"
+        android:ellipsize="end"
         android:maxLines="2"
-        android:ellipsize="end" />
+        android:textColor="@color/notification_accent"
+        android:textSize="13sp"
+        android:textStyle="bold" />
 
     <ProgressBar
         android:id="@+id/notificationGameProgress"
         style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="4dp"
-        android:layout_marginTop="2dp"
-        android:progressTint="@color/notification_accent"
+        android:layout_height="6dp"
+        android:layout_marginTop="5dp"
         android:indeterminate="false"
+        android:progressDrawable="@drawable/bg_notif_progress"
         android:visibility="gone" />
 
     <LinearLayout
         android:id="@+id/notificationTopControls"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="6dp"
         android:gravity="center"
         android:orientation="vertical">
         <LinearLayout style="@style/NotificationCellRow">
@@ -74,7 +99,7 @@
         android:id="@+id/notificationCellControls"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
+        android:layout_marginTop="4dp"
         android:orientation="vertical">
         <LinearLayout android:id="@+id/notificationCellRow1" style="@style/NotificationCellRow">
             <Button android:id="@+id/notificationCell1" style="@style/NotificationCell" />
@@ -92,5 +117,4 @@
             <Button android:id="@+id/notificationCell9" style="@style/NotificationCell" />
         </LinearLayout>
     </LinearLayout>
-
 </LinearLayout>

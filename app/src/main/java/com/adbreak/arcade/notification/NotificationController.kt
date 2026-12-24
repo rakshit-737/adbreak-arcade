@@ -161,9 +161,23 @@ class NotificationController(private val context: Context) {
         val status = listOf(store.sessionNotice, state.feedback).filter { it.isNotBlank() }.joinToString(" · ")
         val expanded = buildExpandedViews(effectiveState, status)
         val compactStatus = NotificationSurface.phaseLabel(state, store.paused)
+        val badgeBg = when {
+            store.paused -> R.drawable.bg_notif_badge
+            state.phase == com.adbreak.arcade.core.GamePhase.WON -> R.drawable.bg_notif_badge_success
+            state.phase == com.adbreak.arcade.core.GamePhase.LOST -> R.drawable.bg_notif_badge_error
+            else -> R.drawable.bg_notif_badge
+        }
+        val badgeColor = when {
+            store.paused -> R.color.notification_secondary_text
+            state.phase == com.adbreak.arcade.core.GamePhase.WON -> R.color.notification_success
+            state.phase == com.adbreak.arcade.core.GamePhase.LOST -> R.color.notification_error
+            else -> R.color.notification_accent
+        }
         val compact = RemoteViews(appContext.packageName, R.layout.notification_game_compact).apply {
             setTextViewText(R.id.notificationCompactTitle, effectiveState.title)
             setTextViewText(R.id.notificationCompactStatus, compactStatus)
+            setInt(R.id.notificationCompactStatus, "setBackgroundResource", badgeBg)
+            setTextColor(R.id.notificationCompactStatus, appContext.getColor(badgeColor))
             setTextViewText(R.id.notificationCompactScore, NotificationSurface.compactSummary(state, store.paused, store.sessionNotice))
             setContentDescription(R.id.notificationCompactScore, "${state.subtitle}. ${state.scoreLine}. $status. Expand to play.")
         }
@@ -215,13 +229,31 @@ class NotificationController(private val context: Context) {
         val largeText = appContext.resources.configuration.fontScale >= 1.3f
         val cells = NotificationSurface.visibleCells(state, largeText, store.cellPage)
         val family = GamePresentationCatalog.forGame(store.sessionGameId).family
-        setTextViewText(R.id.notificationGameTitle, state.title)
-        setTextViewText(R.id.notificationGameStatus, status)
-        setTextColor(R.id.notificationGameStatus, appContext.getColor(when (state.phase) {
+        val accentColor = when (state.phase) {
             com.adbreak.arcade.core.GamePhase.WON -> R.color.notification_success
             com.adbreak.arcade.core.GamePhase.LOST -> R.color.notification_error
             else -> family.accent
-        }))
+        }
+        val phaseText = NotificationSurface.phaseLabel(state, store.paused)
+        val phaseBg = when {
+            store.paused -> R.drawable.bg_notif_badge
+            state.phase == com.adbreak.arcade.core.GamePhase.WON -> R.drawable.bg_notif_badge_success
+            state.phase == com.adbreak.arcade.core.GamePhase.LOST -> R.drawable.bg_notif_badge_error
+            else -> R.drawable.bg_notif_badge
+        }
+        val phaseTextColor = when {
+            store.paused -> R.color.notification_secondary_text
+            state.phase == com.adbreak.arcade.core.GamePhase.WON -> R.color.notification_success
+            state.phase == com.adbreak.arcade.core.GamePhase.LOST -> R.color.notification_error
+            else -> R.color.notification_accent
+        }
+        setInt(R.id.notificationHeaderAccent, "setBackgroundColor", appContext.getColor(accentColor))
+        setTextViewText(R.id.notificationGameTitle, state.title)
+        setTextViewText(R.id.notificationGamePhase, phaseText)
+        setInt(R.id.notificationGamePhase, "setBackgroundResource", phaseBg)
+        setTextColor(R.id.notificationGamePhase, appContext.getColor(phaseTextColor))
+        setTextViewText(R.id.notificationGameStatus, status)
+        setTextColor(R.id.notificationGameStatus, appContext.getColor(accentColor))
         val subtitle = if (menu) "${state.subtitle}\n${state.progress?.let { "${it.label}: ${it.current}/${it.maximum}" }.orEmpty()}".trim() else state.subtitle
         setTextViewText(R.id.notificationGameSubtitle, subtitle)
         val score = if (board && largeText && !menu) "Cells ${cells.first + 1}–${cells.last + 1} · Menu for other rows" else state.scoreLine
@@ -253,10 +285,16 @@ class NotificationController(private val context: Context) {
             val action = state.buttonActions.getOrNull(index)
             if (label.isNotBlank() && action != null && !board && !menu) {
                 val reason = state.disabledActions[action]
+                val isPrimary = reason == null && (index == 0 || action == GameAction.NEW_GAME)
                 setTextViewText(id, label)
                 setContentDescription(id, if (reason == null) label else "$label, unavailable: $reason")
                 setBoolean(id, "setEnabled", reason == null)
-                setTextColor(id, appContext.getColor(if (reason == null) R.color.notification_accent else R.color.notification_secondary_text))
+                setInt(id, "setBackgroundResource", if (isPrimary) R.drawable.bg_notif_button_primary else R.drawable.bg_notif_button)
+                setTextColor(id, appContext.getColor(when {
+                    reason != null -> R.color.notification_secondary_text
+                    isPrimary -> R.color.notification_on_accent
+                    else -> R.color.notification_primary_text
+                }))
                 setViewVisibility(id, View.VISIBLE)
                 setOnClickPendingIntent(id, if (reason == null) pending(action, REQUEST_CODE_TOP_BASE + index) else noOp(REQUEST_CODE_NO_OP_TOP_BASE + index))
             }
@@ -272,6 +310,8 @@ class NotificationController(private val context: Context) {
                 setTextViewText(topIds[index], label)
                 setContentDescription(topIds[index], label)
                 setBoolean(topIds[index], "setEnabled", true)
+                setInt(topIds[index], "setBackgroundResource", R.drawable.bg_notif_button)
+                setTextColor(topIds[index], appContext.getColor(if (action == ACTION_STOP) R.color.notification_error else R.color.notification_primary_text))
                 setViewVisibility(topIds[index], View.VISIBLE)
                 setOnClickPendingIntent(topIds[index], pendingString(action, 7370 + index, true))
             }
@@ -292,10 +332,21 @@ class NotificationController(private val context: Context) {
             val action = state.cellActions.getOrNull(index)
             if (label.isNotBlank() && action != null && !menu) {
                 val reason = state.disabledActions[action]
+                val isHighlighted = label.startsWith("▸") || label.contains(":●") || label.contains("ON") ||
+                    label.contains("CORE") || label.contains("YOU") || label.contains("★")
                 setTextViewText(id, label)
                 setContentDescription(id, cellContentDescription(index, label) + if (reason != null) ", unavailable: $reason" else "")
                 setBoolean(id, "setEnabled", reason == null)
-                setTextColor(id, appContext.getColor(if (reason == null) R.color.notification_primary_text else R.color.notification_secondary_text))
+                setInt(id, "setBackgroundResource", when {
+                    isHighlighted -> R.drawable.bg_notif_cell_active
+                    reason != null -> R.drawable.bg_notif_cell_disabled
+                    else -> R.drawable.bg_notif_cell
+                })
+                setTextColor(id, appContext.getColor(when {
+                    isHighlighted -> R.color.notification_accent
+                    reason != null -> R.color.notification_secondary_text
+                    else -> R.color.notification_primary_text
+                }))
                 setViewVisibility(id, View.VISIBLE)
                 setOnClickPendingIntent(id, if (reason == null) pending(action, REQUEST_CODE_CELL_BASE + index) else noOp(REQUEST_CODE_NO_OP_CELL_BASE + index))
             }
@@ -313,15 +364,24 @@ class NotificationController(private val context: Context) {
     }
 
     private fun cellContentDescription(index: Int, label: String): String {
-        if (label.startsWith("COL", ignoreCase = true)) return "Column ${index + 1}"
-        val value = label.substringAfter(':', missingDelimiterValue = label).trim()
+        if (label.startsWith("COL", ignoreCase = true)) return "Column ${index + 1}, $label"
+        val normalized = label.replace('\n', ' ').trim()
+        val value = normalized.substringAfter(':', missingDelimiterValue = normalized).trim()
         val state = when (value) {
             "·" -> "empty"
-            "X" -> "X"
+            "X", "✕" -> "X"
             "O" -> "O"
-            "ON" -> "light on"
-            "0" -> "off"
+            "ON", "●" -> "light on"
+            "0", "OFF", "○" -> "off"
             else -> value
+                .replace("▸", "selected ")
+                .replace("╱", "slash mirror")
+                .replace("╲", "backslash mirror")
+                .replace("❄", " slowed")
+                .replace("◆", "core ")
+                .replace("▪", "blocked ")
+                .replace("▲", "drone ")
+                .replace("★", "data ")
         }
         return "Cell ${index + 1}, $state"
     }

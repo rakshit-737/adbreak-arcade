@@ -456,16 +456,22 @@ class PrismProtocolGame(private val initialLevel: Int = 0) : ArcadeGame {
         val route = result.path.mapNotNull { cell ->
             level.mirrors.indexOfFirst { it.cell == cell }.takeIf { it >= 0 }?.let { "M${it + 1}" }
         }.joinToString("→").ifEmpty { "none" }
-        val geometry = "S(${coordinate(level.source)}) ${level.sourceDirection.name} → T(${coordinate(level.target)})"
+        val dirArrow = when (level.sourceDirection) {
+            Direction.UP -> "↑"
+            Direction.RIGHT -> "→"
+            Direction.DOWN -> "↓"
+            Direction.LEFT -> "←"
+        }
+        val geometry = "S(${coordinate(level.source)})$dirArrow T(${coordinate(level.target)})"
         val subtitle = when {
             won -> "${level.name} solved — replay for the next protocol"
             lost -> "${level.name} failed — replay to try again"
             paused -> "Paused · ${level.name}"
-            else -> "$geometry · ${if (level.moveLimit - moves == 1) "Last flip" else "${level.moveLimit - moves} flips left"}"
+            else -> "${level.name} · $geometry · ${if (level.moveLimit - moves == 1) "Last flip" else "${level.moveLimit - moves} left"}"
         }
         val cells = level.mirrors.mapIndexed { index, mirror ->
-            val orientation = currentOrientations()[index].symbol()
-            "${if (selectedMirror == index) ">" else ""}M${index + 1} $orientation (${mirror.cell.row + 1},${mirror.cell.column + 1})"
+            val glyph = if (currentOrientations()[index] == MirrorOrientation.SLASH) "╱" else "╲"
+            "${if (selectedMirror == index) "▸" else ""}M${index + 1} $glyph\n${mirror.cell.row + 1},${mirror.cell.column + 1}"
         }
         val buttons = when {
             won -> listOf("NEXT")

@@ -15,19 +15,42 @@ while another app remains in the foreground.
 <br />
 
 <a href="https://rakshit-737.github.io/adbreak-arcade/">
-  <img src="website/public/og-image.svg" alt="Conceptual AdBreak Arcade notification interface showing a game in progress" width="900" />
+  <img src="website/public/banners/readme-banner.png" alt="AdBreak Arcade v2.0.0 — Small games inside the shade" width="920" />
 </a>
 
 <br />
 
 <a href="https://rakshit-737.github.io/adbreak-arcade/">Visit the product website</a> ·
-<a href="https://github.com/rakshit-737/adbreak-arcade/releases/tag/v1.6.0">Download the testing release</a>
+<a href="https://github.com/rakshit-737/adbreak-arcade/releases/tag/v2.0.0">Download v2.0.0 testing release</a>
 
 </div>
 
-> The image above is conceptual product artwork. It is not an OEM Android
-> screenshot and does not claim that every device renders notifications this
-> way.
+> The banners above are conceptual product artwork. They are not OEM Android
+> screenshots and do not claim that every device renders notifications identically.
+
+## What's new in v2.0.0 — Premium Arcade Edition
+
+- **Bespoke adaptive + themed icon** replacing the legacy violet emblem across
+  Android (`mipmap-anydpi-v26`), favicon, Apple touch icon, and Open Graph cards.
+- **Hardware-inspired banner pack** embedded in the Android Home, Library, and
+  About screens (+48 KB WebP total) as well as the README, website, and release.
+- **Pill-styled `RemoteViews` notifications** with phase badges, family accent
+  stripes, rounded determinate progress bars, tactile button/cell tiles, and
+  fixed TalkBack descriptions for all glyph symbols.
+- **Native launcher motion & haptics** with vector bottom-nav icons, staggered
+  entrances, animated XP/objective bars, pulsing live badge, and Scores KPI
+  summary strip (respects system reduced motion).
+- **Visual polish across all 25 offline games**, including Nim stone groups,
+  Connect Three glyph grids, Lights Out `●`/`○` tiles, RPS glyphs, Starship
+  hazard prompts, Cyber Heist/Pocket Dungeon two-line action cards, Cipher Vault
+  single-line clue fixes, and Micro Tower Command `❄` slowed markers.
+- **10-cabinet interactive website** with synthesized Web Audio SFX, Memory
+  flash playback, Tic-Tac-Toe winning lines, Nim & Cipher Vault cabinets,
+  keyboard shortcuts, live `localStorage` XP/profile, and 0 npm vulnerabilities.
+
+<p align="center">
+  <img src="website/public/banners/catalogue-showcase.png" alt="The 25-game shelf across six families: Pulse, Logic, Words, Board, Code, and Focus" width="920" />
+</p>
 
 ## What it is
 
@@ -97,7 +120,7 @@ device.
 
 | Experience | Current asset or status |
 | --- | --- |
-| Product overview | [Conceptual notification artwork](website/public/og-image.svg) |
+| Product overview | [README hero banner](website/public/banners/readme-banner.png) · [Catalogue showcase](website/public/banners/catalogue-showcase.png) · [OG artwork](website/public/og-image.png) |
 | Website interaction | [Live product website](https://rakshit-737.github.io/adbreak-arcade/) |
 | Android launcher | Capture on a real API 26/API 33+/API 35–36 device or emulator |
 | Expanded notification | Capture compact and expanded System UI states on supported devices |
@@ -198,13 +221,12 @@ analytics or advertising dependency.
 
 ## Releases and installation
 
-The current published release is **v1.6.0**, a GitHub **prerelease for
-testing**:
+The current published release is **v2.0.0**, a GitHub **testing release**:
 
-- [Release page](https://github.com/rakshit-737/adbreak-arcade/releases/tag/v1.6.0)
-- [Debug APK](https://github.com/rakshit-737/adbreak-arcade/releases/download/v1.6.0/adbreak-arcade-v1.6.0-debug.apk)
-- [Unsigned release APK](https://github.com/rakshit-737/adbreak-arcade/releases/download/v1.6.0/adbreak-arcade-v1.6.0-release-unsigned.apk)
-- [SHA-256 checksums](https://github.com/rakshit-737/adbreak-arcade/releases/download/v1.6.0/SHA256SUMS.txt)
+- [Release page](https://github.com/rakshit-737/adbreak-arcade/releases/tag/v2.0.0)
+- [Debug APK](https://github.com/rakshit-737/adbreak-arcade/releases/download/v2.0.0/adbreak-arcade-v2.0.0-debug.apk)
+- [Unsigned release APK](https://github.com/rakshit-737/adbreak-arcade/releases/download/v2.0.0/adbreak-arcade-v2.0.0-release-unsigned.apk)
+- [SHA-256 checksums](https://github.com/rakshit-737/adbreak-arcade/releases/download/v2.0.0/SHA256SUMS.txt)
 
 The debug APK is installable for device testing and is signed with the standard
 Android debug key. The release APK is minified, resource-shrunk, and **unsigned**;
@@ -225,7 +247,7 @@ stored in this repository.
 5. Install or update the app:
 
    ```bash
-   adb install -r adbreak-arcade-v1.6.0-debug.apk
+   adb install -r adbreak-arcade-v2.0.0-debug.apk
    ```
 
 On Android 13/API 33 and newer, allow notification permission before starting a
@@ -317,8 +339,8 @@ runs on changes under `website/` on `main`.
   Trigger guards.
 - `app/src/androidTest` contains a notification-channel instrumentation smoke
   test.
-- The website has reducer tests for the notification demo and eight browser
-  cabinet games. The current website suite contains 9 tests.
+- The website has reducer tests for the notification demo and ten browser
+  cabinet games. The current website suite contains 11 tests.
 - GitHub Actions runs Android checks on pushes to `main` and pull requests,
   validates website typecheck/tests/build before GitHub Pages deployment, and
   builds release artifacts for version tags.
@@ -431,4 +453,4 @@ the debug testing APK as a production distribution channel.
 - [Notification QA notes](reports/notification-polish-qa.md)
 - [Contribution guide](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
-- [Testing release v1.6.0](https://github.com/rakshit-737/adbreak-arcade/releases/tag/v1.6.0)
+- [Testing release v2.0.0](https://github.com/rakshit-737/adbreak-arcade/releases/tag/v2.0.0)

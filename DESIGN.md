@@ -89,6 +89,25 @@ compact and expanded layouts, expose accessible labels, preserve session and
 render-revision safety, and remain legible in dark mode and large text. Android
 System UI controls the outer shell and OEM-specific presentation.
 
+## Premium Arcade Edition (v2.0.0)
+
+Version 2.0.0 completes the visual transition across Android, web, and release
+surfaces while preserving the paper/charcoal/vermilion/olive industrial identity:
+
+- Legacy violet launcher and favicon assets are replaced by a unified
+  pause-notch pill-gamepad emblem with an Android 13+ monochrome adaptive layer.
+- Bespoke matte hardware banners illustrate the hero, 6-family cartridge shelf,
+  and release notes without claiming to be OEM Android screenshots.
+- Notification `RemoteViews` use bordered tactile button/cell tiles, phase
+  badges, family accent stripes, and rounded progress bars within safe API 26+
+  operations.
+- The Android launcher layers restrained staggered entrances, animated progress
+  bars, a pulsing live indicator, vector navigation icons, and haptic ticks
+  (respecting system reduced motion).
+- The website grows to ten live browser cabinets (adding Nim and Cipher Vault),
+  adds synthesized Web Audio tactile SFX with a mute toggle, real Memory flash
+  playback, Tic-Tac-Toe winning lines, and a live `localStorage` player profile.
+
 ## Smart App Triggers
 
 Triggers are disabled by default and require explicit app selection plus Usage

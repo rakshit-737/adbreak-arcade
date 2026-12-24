@@ -126,7 +126,7 @@ class TicTacToeGame : ArcadeGame {
     override fun render() = GameViewState(
         title,
         if (over) result else "You: X · Block O's three; a draw earns 1",
-        "Score $score  ·  W $wins  L $losses  D $draws  ·  Unbeaten $streak",
+        "Pts $score  ·  ${wins}W/${losses}L/${draws}D  ·  ★$streak",
         buttons = if (over) listOf("NEW GAME") else emptyList(),
         buttonActions = if (over) listOf(GameAction.NEW_GAME) else emptyList(),
         cellButtons = board.mapIndexed { i, mark -> "${i + 1}:${if (mark == ' ') "·" else mark}" },

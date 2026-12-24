@@ -67,10 +67,11 @@ class GuessThePatternGame : ArcadeGame {
 
     override fun render(): GameViewState {
         val puzzle = puzzles[puzzleIndex]
+        val pips = if (bounded) "●".repeat(attempts.coerceIn(0, puzzles.size)) + "○".repeat((puzzles.size - attempts).coerceIn(0, puzzles.size)) + "  ·  " else ""
         return GameViewState(
             title = title,
-            subtitle = if (isOver()) "Deck complete · $score/${puzzles.size} correct" else puzzle.prompt,
-            scoreLine = "Correct $score/$attempts  ·  Streak $streak",
+            subtitle = if (isOver()) "Deck complete · $score/${puzzles.size} correct" else puzzle.prompt.replace("?", "▢"),
+            scoreLine = if (attempts == 0) "${pips}Score 0  ·  ★0" else "${pips}Correct $score/$attempts  ·  ★$streak",
             buttons = if (isOver()) listOf("NEW DECK") else puzzle.choices.drop(startIndex % 4) + puzzle.choices.take(startIndex % 4),
             buttonActions = if (isOver()) listOf(GameAction.NEW_GAME) else listOf(GameAction.PRIMARY, GameAction.SECONDARY, GameAction.CELL_1, GameAction.CELL_2),
             feedback = feedback,

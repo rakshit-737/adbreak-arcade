@@ -99,7 +99,7 @@ class WordScrambleGame(private val random: Random = Random()) : ArcadeGame {
             runCorrect++
             streak++
             best = maxOf(best, streak)
-            feedback = "Correct — $word · +$points"
+            feedback = "✓ Correct — $word · +$points"
         } else {
             incorrect++
             streak = 0
@@ -109,18 +109,21 @@ class WordScrambleGame(private val random: Random = Random()) : ArcadeGame {
         return true
     }
 
-    override fun render() = GameViewState(
-        title = title,
-        subtitle = if (finished) "${if (runCorrect >= 7) "Set clear" else "Practice complete"} · $runCorrect/10 solved" else "Unscramble: $scramble",
-        scoreLine = "Score $score  ·  Accuracy $accuracyPercent%  ·  Goal 7/10 solved",
-        buttons = if (finished) listOf("NEW SET") else choices,
-        buttonActions = if (finished) listOf(GameAction.NEW_GAME) else listOf(GameAction.PRIMARY, GameAction.SECONDARY, GameAction.CELL_1, GameAction.CELL_2),
-        feedback = feedback,
-        isTerminal = finished,
-        phase = if (!finished) GamePhase.PLAYING else if (runCorrect >= 7) GamePhase.WON else GamePhase.LOST,
-        progress = GameProgress(runAttempts, 10, "Words answered"),
-        record = if (finished && recordEligible) GameRecord(runCorrect, "Solved / 10") else null,
-    )
+    override fun render(): GameViewState {
+        val streakTag = if (streak > 1) "  ·  ★$streak" else ""
+        return GameViewState(
+            title = title,
+            subtitle = if (finished) "${if (runCorrect >= 7) "Set clear" else "Practice complete"} · $runCorrect/10 solved" else "Unscramble: $scramble",
+            scoreLine = "Score $score  ·  Solved $runCorrect/7  ·  $accuracyPercent%$streakTag",
+            buttons = if (finished) listOf("NEW SET") else choices,
+            buttonActions = if (finished) listOf(GameAction.NEW_GAME) else listOf(GameAction.PRIMARY, GameAction.SECONDARY, GameAction.CELL_1, GameAction.CELL_2),
+            feedback = feedback,
+            isTerminal = finished,
+            phase = if (!finished) GamePhase.PLAYING else if (runCorrect >= 7) GamePhase.WON else GamePhase.LOST,
+            progress = GameProgress(runAttempts, 10, "Words answered"),
+            record = if (finished && recordEligible) GameRecord(runCorrect, "Solved / 10") else null,
+        )
+    }
 
     override fun encode() = JSONObject().apply {
         put("v", 4)

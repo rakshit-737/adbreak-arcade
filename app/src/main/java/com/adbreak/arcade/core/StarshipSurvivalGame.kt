@@ -151,7 +151,9 @@ class StarshipSurvivalGame : ArcadeGame {
         shields = (shields + REPAIR_SHIELDS_GAIN).coerceAtMost(MAX_SHIELDS)
         applyDamage(event.navigationShieldDamage, event.navigationHullDamage)
         score += 8
-        val repaired = "net hull ${hull - oldHull}, shields ${shields - oldShields}; hazard still hits"
+        val netHull = hull - oldHull
+        val netShields = shields - oldShields
+        val repaired = "net hull ${if (netHull >= 0) "+$netHull" else "$netHull"}, shields ${if (netShields >= 0) "+$netShields" else "$netShields"}; hazard hits"
         return finishTurn("Repaired · energy -$REPAIR_ENERGY_COST, supplies -$REPAIR_SUPPLIES_COST · $repaired")
     }
 
@@ -228,7 +230,7 @@ class StarshipSurvivalGame : ArcadeGame {
             escaped -> "Escaped the frontier · replay to fly again"
             failed -> "Run lost · replay to try a new route"
             paused -> "Paused · sector ${eventIndex + 1}/$TOTAL_EVENTS"
-            currentEvent != null -> "Sector ${eventIndex + 1}/$TOTAL_EVENTS${if (eventIndex == TOTAL_EVENTS - 1) " · Last jump" else ""} · ${currentEvent.name}"
+            currentEvent != null -> "Sector ${eventIndex + 1}/$TOTAL_EVENTS${if (eventIndex == TOTAL_EVENTS - 1) " · Last jump" else ""} · ${currentEvent.name} — ${currentEvent.prompt}"
             else -> "Choose a course"
         }
         val buttons = when {
@@ -244,7 +246,7 @@ class StarshipSurvivalGame : ArcadeGame {
         return GameViewState(
             title = title,
             subtitle = subtitle,
-            scoreLine = "Hull $hull · Shields $shields · Fuel $fuel · Energy $energy · Supplies $supplies" + if (terminal) " · Score $score" else "",
+            scoreLine = "Hull $hull ♥ · Shields $shields ⛨ · Fuel $fuel · Energy $energy · Supplies $supplies" + if (terminal) " · Score $score" else "",
             buttons = buttons,
             buttonActions = actions,
             feedback = feedback,

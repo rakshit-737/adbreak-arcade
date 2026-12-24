@@ -272,7 +272,7 @@ class NeonTacticsGame : ArcadeGame {
         return GameViewState(
             title = title,
             subtitle = subtitle,
-            scoreLine = "HP $playerHp/$MAX_PLAYER_HP · DRONE $enemyHp/$MAX_ENEMY_HP · DATA 3 ${if (dataRecovered) "secured" else "+20 optional"} · Turn $turn · Score $score",
+            scoreLine = "♥$playerHp/$MAX_PLAYER_HP · D$enemyHp/$MAX_ENEMY_HP · ${if (dataRecovered) "DATA✓" else "DATA+20"} · T$turn · $score",
             buttons = buttons,
             buttonActions = actions,
             cellButtons = (0 until CELL_COUNT).map { cellLabel(it) },
@@ -302,19 +302,19 @@ class NeonTacticsGame : ArcadeGame {
     }
 
     private fun cellLabel(index: Int): String = when {
-        index == OBSTACLE_CELL -> "${index + 1}:BLOCK"
-        index == playerCell && index == OBJECTIVE_CELL -> "${index + 1}:YOU/CORE"
-        index == playerCell -> "${index + 1}:YOU"
-        index == enemyCell && enemyHp > 0 -> "${index + 1}:DRONE($enemyHp)"
-        index == OBJECTIVE_CELL -> "${index + 1}:CORE"
-        index == DATA_CELL && !dataRecovered -> "${index + 1}:DATA"
-        else -> "${index + 1}:·"
+        index == OBSTACLE_CELL -> "${index + 1}\n▪ BLOCK"
+        index == playerCell && index == OBJECTIVE_CELL -> "${index + 1}\n◆ YOU/CORE"
+        index == playerCell -> "${index + 1}\n● YOU"
+        index == enemyCell && enemyHp > 0 -> "${index + 1}\n▲ D:$enemyHp"
+        index == OBJECTIVE_CELL -> "${index + 1}\n◆ CORE"
+        index == DATA_CELL && !dataRecovered -> "${index + 1}\n★ DATA"
+        else -> "${index + 1}\n·"
     }
 
     private fun intentText(value: EnemyIntent): String = when (value) {
-        EnemyIntent.ADVANCE -> "INTENT: ADVANCE 1 toward you (no hit)"
-        EnemyIntent.STRIKE -> "INTENT: STRIKE for $ENEMY_DAMAGE"
-        EnemyIntent.DISABLED -> "INTENT: DISABLED"
+        EnemyIntent.ADVANCE -> "ADVANCE 1"
+        EnemyIntent.STRIKE -> "STRIKE $ENEMY_DAMAGE"
+        EnemyIntent.DISABLED -> "DISABLED"
     }
 
     override fun encode(): String = JSONObject().apply {

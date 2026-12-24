@@ -1,32 +1,50 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
-  <title id="title">AdBreak Arcade</title>
-  <desc id="desc">A conceptual notification-first mini-game interface in a warm orange and charcoal product system.</desc>
+  <title id="title">AdBreak Arcade v2.0.0</title>
+  <desc id="desc">A conceptual notification-first mini-game interface in a warm vermilion orange, charcoal, cream paper, and olive product system.</desc>
   <rect width="1200" height="630" fill="#151515"/>
-  <path d="M0 86h1200M0 544h1200M82 0v630M1118 0v630" stroke="#45453f" stroke-width="1" opacity=".7"/>
-  <rect x="82" y="0" width="1" height="630" fill="#e56b45" opacity=".65"/>
-  <g transform="translate(100 116)">
-    <text x="0" y="0" fill="#f0805b" font-family="monospace" font-size="15" letter-spacing="3">NOTIFICATION-FIRST MINI-GAMES</text>
-    <text x="0" y="96" fill="#f2f0e9" font-family="system-ui,sans-serif" font-weight="700" font-size="78">Your next game</text>
-    <text x="0" y="178" fill="#f2f0e9" font-family="system-ui,sans-serif" font-weight="700" font-size="78">is already here.</text>
-    <text x="2" y="242" fill="#a6a59e" font-family="system-ui,sans-serif" font-size="24">25 short offline games, played from an</text>
-    <text x="2" y="276" fill="#a6a59e" font-family="system-ui,sans-serif" font-size="24">expanded Android notification.</text>
-    <rect x="0" y="334" width="194" height="54" fill="#e56b45"/>
-    <text x="97" y="369" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-weight="700" font-size="17">EXPLORE THE ARCADE</text>
+  <g stroke="#2B2B26" stroke-width="1">
+    <path d="M0 90h1200M0 540h1200M82 0v630M360 0v630M640 0v630M920 0v630M1118 0v630"/>
   </g>
-  <g transform="translate(790 128)">
-    <rect width="292" height="380" fill="#202020" stroke="#55554d" stroke-width="2"/>
-    <rect x="20" y="28" width="252" height="80" fill="#292929"/>
-    <text x="40" y="52" fill="#f0805b" font-family="monospace" font-size="11" letter-spacing="1.5">ADBREAK ARCADE</text>
-    <text x="40" y="80" fill="#f2f0e9" font-family="system-ui,sans-serif" font-weight="700" font-size="21">Tap Counter</text>
-    <text x="40" y="98" fill="#a6a59e" font-family="monospace" font-size="11">READY · 00 SCORE</text>
-    <rect x="20" y="126" width="252" height="224" fill="#151515" stroke="#45453f"/>
-    <text x="42" y="160" fill="#f0805b" font-family="monospace" font-size="11" letter-spacing="2">EXPANDED</text>
-    <text x="42" y="198" fill="#f2f0e9" font-family="system-ui,sans-serif" font-weight="700" font-size="24">Make one move.</text>
-    <rect x="42" y="224" width="208" height="48" fill="#e56b45"/>
-    <text x="146" y="255" text-anchor="middle" fill="#fff" font-family="monospace" font-size="15" letter-spacing="1">TAP</text>
-    <rect x="42" y="286" width="98" height="30" rx="15" fill="#302a3b"/>
-    <rect x="152" y="286" width="98" height="30" rx="15" fill="#302a3b"/>
-    <text x="91" y="306" text-anchor="middle" fill="#c8c0d2" font-family="monospace" font-size="10">RESET</text>
-    <text x="201" y="306" text-anchor="middle" fill="#c8c0d2" font-family="monospace" font-size="10">PAUSE</text>
+  <rect x="0" y="0" width="6" height="630" fill="#E56B45"/>
+  <g transform="translate(86 112)">
+    <rect x="0" y="4" width="10" height="10" fill="#E56B45"/>
+    <text x="22" y="15" fill="#F0805B" font-family="monospace" font-size="14" font-weight="700" letter-spacing="3">ADBREAK ARCADE  ·  V2.0.0</text>
+    <text x="0" y="102" fill="#F2F0E9" font-family="system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-2">Small games.</text>
+    <text x="0" y="182" fill="#F0805B" font-family="Georgia,serif" font-style="italic" font-weight="600" font-size="74" letter-spacing="-1">Inside the shade.</text>
+    <text x="2" y="246" fill="#A6A59E" font-family="system-ui,sans-serif" font-size="22">25 short offline Android games played directly from</text>
+    <text x="2" y="278" fill="#A6A59E" font-family="system-ui,sans-serif" font-size="22">an expanded notification while another app stays in front.</text>
+    <g transform="translate(0 326)">
+      <rect width="128" height="38" fill="#20201D" stroke="#45453F"/>
+      <circle cx="18" cy="19" r="4" fill="#E56B45"/>
+      <text x="30" y="24" fill="#F2F0E9" font-family="monospace" font-size="12" font-weight="700">25 GAMES</text>
+      <rect x="142" width="112" height="38" fill="#20201D" stroke="#45453F"/>
+      <circle cx="160" cy="19" r="4" fill="#89916B"/>
+      <text x="172" y="24" fill="#F2F0E9" font-family="monospace" font-size="12" font-weight="700">OFFLINE</text>
+      <rect x="268" width="150" height="38" fill="#20201D" stroke="#45453F"/>
+      <circle cx="286" cy="19" r="4" fill="#9CB9B1"/>
+      <text x="298" y="24" fill="#F2F0E9" font-family="monospace" font-size="12" font-weight="700">ZERO TRACKING</text>
+    </g>
   </g>
+  <g transform="translate(778 122)">
+    <rect width="332" height="396" fill="#202020" stroke="#4E4E46" stroke-width="2"/>
+    <rect x="22" y="26" width="288" height="82" fill="#292925" stroke="#45453F"/>
+    <rect x="38" y="46" width="40" height="40" rx="9" fill="#E56B45"/>
+    <rect x="46" y="59" width="24" height="14" rx="7" fill="#F5F4EF"/>
+    <text x="92" y="61" fill="#F0805B" font-family="monospace" font-size="11" font-weight="700" letter-spacing="1.5">ADBREAK ARCADE</text>
+    <text x="92" y="84" fill="#F2F0E9" font-family="system-ui,sans-serif" font-weight="700" font-size="19">Tap Counter</text>
+    <text x="294" y="61" text-anchor="end" fill="#89916B" font-family="monospace" font-size="10" font-weight="700">LIVE</text>
+    <rect x="22" y="126" width="288" height="244" fill="#171715" stroke="#45453F"/>
+    <text x="44" y="158" fill="#F0805B" font-family="monospace" font-size="11" letter-spacing="2">EXPANDED SHADE</text>
+    <text x="44" y="198" fill="#F2F0E9" font-family="system-ui,sans-serif" font-weight="800" font-size="25">Make one move.</text>
+    <rect x="44" y="216" width="244" height="6" fill="#32322D"/>
+    <rect x="44" y="216" width="166" height="6" fill="#E56B45"/>
+    <rect x="44" y="242" width="244" height="50" fill="#E56B45"/>
+    <text x="166" y="273" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="15" font-weight="700" letter-spacing="2">TAP  +2</text>
+    <rect x="44" y="308" width="116" height="36" fill="#292925" stroke="#4E4E46"/>
+    <rect x="172" y="308" width="116" height="36" fill="#292925" stroke="#4E4E46"/>
+    <text x="102" y="331" text-anchor="middle" fill="#D2D0C6" font-family="monospace" font-size="11" font-weight="700">RESET</text>
+    <text x="230" y="331" text-anchor="middle" fill="#D2D0C6" font-family="monospace" font-size="11" font-weight="700">PAUSE</text>
+  </g>
+  <text x="86" y="592" fill="#A6A59E" font-family="monospace" font-size="12" letter-spacing="2">NATIVE KOTLIN  ·  REMOTE VIEWS  ·  LOCAL STATE</text>
+  <text x="1114" y="592" text-anchor="end" fill="#89916B" font-family="monospace" font-size="12" font-weight="700" letter-spacing="2">APACHE 2.0</text>
 </svg>

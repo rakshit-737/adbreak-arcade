@@ -226,7 +226,7 @@ class CyberHeistGame(private val random: Random = Random()) : ArcadeGame {
                     if (choice.intelCost > 0) add("I${choice.intelCost}")
                     add("A${if (choice.securityRisk > 0) "+" else ""}${choice.securityRisk}")
                 }
-                "${choice.label} · ${costs.joinToString(" ")}${if (security + choice.securityRisk >= mission.securityLimit) " !LOCKDOWN" else ""}"
+                "${choice.label}\n${costs.joinToString(" ")}${if (security + choice.securityRisk >= mission.securityLimit) " !LOCK" else ""}"
             }
         }
         val actions = when {
@@ -239,14 +239,16 @@ class CyberHeistGame(private val random: Random = Random()) : ArcadeGame {
                 GameAction.CELL_2,
             )
         }
+        val alarmBar = "▓".repeat(security.coerceIn(0, mission.securityLimit)) +
+            "░".repeat((mission.securityLimit - security).coerceAtLeast(0))
         return GameViewState(
             title = title,
             subtitle = subtitle,
-            scoreLine = "Security $security/${mission.securityLimit} · Stealth(S) $stealth · Tools(T) $tools · Intel(I) $intel · Score $score",
+            scoreLine = "Security $security/${mission.securityLimit} $alarmBar · S$stealth T$tools I$intel · $score",
             buttons = buttons,
             buttonActions = actions,
             feedback = feedback + if (terminal || paused) "" else {
-                "\nOptional: ${if (cacheMapped) "DATA DUMP secures cache +50" else "DEEP SCAN → DATA DUMP +50"} · finish at alarm(A) 0 +25"
+                "\n${if (cacheMapped) "DATA DUMP +50" else "DEEP SCAN→DUMP +50"} · A0 +25"
             },
             isTerminal = terminal,
             phase = when {

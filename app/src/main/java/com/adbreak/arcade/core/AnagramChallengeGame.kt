@@ -91,10 +91,17 @@ class AnagramChallengeGame : ArcadeGame {
         val puzzle = puzzles[puzzleIndex]
         val actions = listOf(GameAction.PRIMARY, GameAction.SECONDARY, GameAction.CELL_1, GameAction.CELL_2)
         val offered = if (isOver()) listOf("NEW WORD") else choices()
+        val spacedScramble = puzzle.scramble.toCharArray().joinToString(" ")
+        val slots = (0 until puzzle.word.length).joinToString(" ") { idx -> progress.getOrNull(idx)?.toString() ?: "·" }
+        val hearts = if (bounded) "  ·  " + "♥".repeat((3 - mistakes).coerceIn(0, 3)) + "○".repeat(mistakes.coerceIn(0, 3)) else "  ·  Mistakes $mistakes"
         return GameViewState(
             title = title,
-            subtitle = "${puzzle.scramble} · ${puzzle.clue}",
-            scoreLine = "Built: ${progress.padEnd(puzzle.word.length, '_')}  ·  Mistakes $mistakes${if (bounded) "/3" else ""}",
+            subtitle = when {
+                isOver() && progress == puzzle.word -> "Solved · ${puzzle.word}"
+                isOver() -> "Out of tries · ${puzzle.clue}"
+                else -> "$spacedScramble · ${puzzle.clue}"
+            },
+            scoreLine = "$slots$hearts",
             buttons = offered,
             buttonActions = if (isOver()) listOf(GameAction.NEW_GAME) else actions.take(offered.size),
             feedback = feedback,
